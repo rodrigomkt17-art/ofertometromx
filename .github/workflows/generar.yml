@@ -1,0 +1,28 @@
+name: Generar contenido
+
+on:
+  workflow_dispatch:   # botón "Run workflow" en la pestaña Actions
+  # schedule:          # se activará cuando conectemos la publicación automática
+  #   - cron: "0 13 * * *"   # 7:00 am hora de CDMX
+
+jobs:
+  generar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-inter
+          pip install -r requirements.txt
+      - name: Generar contenido de los productos
+        run: |
+          FUENTES=$(dirname "$(fc-list | grep -m1 'InterDisplay-Black' | cut -d: -f1)")
+          OFERTOMETRO_FUENTES="$FUENTES/" python generar.py productos.txt salida
+      - uses: actions/upload-artifact@v4
+        with:
+          name: contenido-del-dia
+          path: salida

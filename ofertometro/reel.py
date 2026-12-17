@@ -1,0 +1,135 @@
+"""Genera el video del medidor (1080x1920, 8 s) para un producto."""
+import math
+import subprocess
+
+from PIL import Image, ImageDraw
+
+from .estilo import BLANCO, FONDO, GRIS, HANDLE, dinero, etiquetas, fuente, recortar
+from .medidor import COLORES, nivel
+
+W, H, FPS, SEG = 1080, 1920, 30, 8
+GC, R, SW = (760, 1400), 210, 52
+
+
+def _ease(t):
+    t = max(0, min(1, t))
+    return 1 - (1 - t) ** 3
+
+
+def _back(t):
+    t = max(0, min(1, t))
+    c = 1.70158
+    return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2
+
+
+def _medidor(img, fraccion, grados, color):
+    S = 2
+    g = Image.new("RGBA", ((R * 2 + SW + 40) * S, (R + SW + 60) * S), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(g)
+    ox = oy = (R + SW // 2 + 20) * S
+    caja = (ox - R * S, oy - R * S, ox + R * S, oy + R * S)
+    for i, c in enumerate(COLORES):
+        a0 = 180 + i * 45
+        gd.arc(caja, a0, a0 + 45, fill=c + (38,), width=SW * S)
+        lit = max(0, min(1, fraccion * 4 - i))
+        if lit > 0:
+            gd.arc(caja, a0, a0 + 45 * lit, fill=c + (255,), width=SW * S)
+    a = math.radians(grados)
+    L = (R - 30) * S
+    punta = (ox + L * math.cos(a), oy - L * math.sin(a))
+    p = math.radians(grados + 90)
+    w = 12 * S
+    gd.polygon([punta, (ox + w * math.cos(p), oy - w * math.sin(p)), (ox - w * math.cos(p), oy + w * math.sin(p))], fill=BLANCO)
+    gd.ellipse((ox - 30 * S, oy - 30 * S, ox + 30 * S, oy + 30 * S), fill=BLANCO)
+    gd.ellipse((ox - 12 * S, oy - 12 * S, ox + 12 * S, oy + 12 * S), fill=color)
+    g = g.resize((g.width // S, g.height // S), Image.LANCZOS)
+    img.paste(g, (GC[0] - (R + SW // 2 + 20), GC[1] - (R + SW // 2 + 20)), g)
+
+
+def generar_reel(p, imagen, salida, numero=1):
+    """p: dict de mercadolibre.obtener_producto; imagen: ruta de la foto; salida: .mp4"""
+    pct = p["descuento"]
+    idx, etiqueta, color, frac = nivel(pct)
+    chips = etiquetas(p)
+
+    base = Image.new("RGB", (W, H), FONDO)
+    d = ImageDraw.Draw(base)
+    f = fuente("InterDisplay-Bold.otf", 56)
+    d.text((64, 70), "Ofertó", font=f, fill=BLANCO)
+    d.text((64 + d.textlength("Ofertó", font=f), 70), "metro", font=f, fill=color)
+    d.text((W - 64, 84), HANDLE, font=fuente("Inter-Regular.otf", 30), fill=(184, 187, 194), anchor="ra")
+
+    tarjeta = Image.new("RGBA", (952, 620), (0, 0, 0, 0))
+    ImageDraw.Draw(tarjeta).rounded_rectangle((0, 0, 951, 619), 36, fill=BLANCO)
+    foto = Image.open(imagen).convert("RGB")
+    s = min(900 / foto.width, 580 / foto.height)
+    foto = foto.resize((int(foto.width * s), int(foto.height * s)), Image.LANCZOS)
+    tarjeta.paste(foto, ((952 - foto.width) // 2, (620 - foto.height) // 2))
+
+    f_nombre = fuente("Inter-SemiBold.otf", 44)
+    f_antes = fuente("Inter-Regular.otf", 48)
+    f_pct = fuente("InterDisplay-Black.otf", 96)
+    f_banda = fuente("InterDisplay-Black.otf", 76)
+    f_cta = fuente("Inter-Bold.otf", 40)
+    nombre = recortar(d, p["titulo"], f_nombre, 952)
+    antes = "Antes " + dinero(p["precio_antes"]) if p.get("precio_antes") else ""
+
+    ff = subprocess.Popen(
+        ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
+         "-i", "-", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", salida],
+        stdin=subprocess.PIPE)
+    for fr in range(FPS * SEG):
+        t = fr / FPS
+        prog = lambda a, b: (t - a) / (b - a)
+        im = base.copy()
+        d = ImageDraw.Draw(im, "RGBA")
+        k = _back(prog(0, 0.5))
+        if k > 0.001:
+            d.text((W // 2, 210), f"¡BAJÓ {pct}% HOY!", font=fuente("InterDisplay-Black.otf", 92 * k), fill=BLANCO, anchor="mm")
+        k = _ease(prog(0.3, 1.0))
+        if k > 0.001:
+            c = tarjeta.copy()
+            c.putalpha(c.getchannel("A").point(lambda v: int(v * k)))
+            im.paste(c, (64, 300 + int((1 - k) * 80)), c)
+        k = _ease(prog(0.9, 1.4))
+        if k > 0.001:
+            d.text((64, 960), nombre, font=f_nombre, fill=(255, 255, 255, int(255 * k)))
+        k = _ease(prog(1.3, 1.7))
+        if k > 0.001 and antes:
+            d.text((64, 1030), antes, font=f_antes, fill=GRIS + (int(255 * k),))
+            sl = _ease(prog(1.7, 2.1))
+            if sl > 0:
+                x0 = 64 + d.textlength("Antes ", font=f_antes)
+                x1 = 64 + d.textlength(antes, font=f_antes)
+                d.line((x0, 1062, x0 + (x1 - x0) * sl, 1056), fill=COLORES[3], width=7)
+        k = _back(prog(2.0, 2.4))
+        if k > 0.001:
+            d.text((64, 1290), dinero(p["precio"]), font=fuente("InterDisplay-Black.otf", 116 * k), fill=BLANCO, anchor="lm")
+        if t >= 2.4:
+            k = _ease(prog(2.6, 4.8))
+            wob = 6 * math.sin((t - 4.8) * 30) * math.exp(-(t - 4.8) * 5) if 4.8 < t < 5.6 else 0
+            _medidor(im, k * frac, 180 - 180 * frac * k + wob, color)
+            col = COLORES[min(3, int(k * frac * 4 - 1e-9))] if k > 0 else GRIS
+            d.text((760, 1530), f"-{int(round(pct * k))}%", font=f_pct, fill=col, anchor="mm")
+        k = _back(prog(4.0, 4.4))
+        if k > 0.001 and chips:
+            cf = fuente("Inter-Bold.otf", 30 * k)
+            x = 64
+            for c in chips:
+                tw = d.textlength(c, font=cf)
+                d.rounded_rectangle((x, 1600, x + tw + 36, 1600 + int(56 * k)), 28, fill=(42, 44, 49))
+                d.text((x + 18, 1600 + int(28 * k)), c, font=cf, fill=BLANCO, anchor="lm")
+                x += tw + 50
+        k = _back(prog(5.0, 5.4))
+        if k > 0.001:
+            y = 1700 + int((1 - k) * 240)
+            d.rounded_rectangle((64, y, W - 64, y + 130), 30, fill=color)
+            d.text((W // 2, y + 65), etiqueta, font=f_banda, fill=(17, 17, 17), anchor="mm")
+        k = _ease(prog(6.0, 6.5))
+        if k > 0.001:
+            d.text((W // 2, 1868), f"Link en historias · Oferta #{numero}", font=f_cta, fill=(255, 255, 255, int(255 * k)), anchor="mm")
+        ff.stdin.write(im.tobytes())
+    ff.stdin.close()
+    if ff.wait() != 0:
+        raise RuntimeError("ffmpeg falló al generar " + salida)
+    return salida
