@@ -127,7 +127,7 @@ def generar_reel(p, imagen, salida, numero=1):
             d.text((W // 2, y + 65), etiqueta, font=f_banda, fill=(17, 17, 17), anchor="mm")
         k = _ease(prog(6.0, 6.5))
         if k > 0.001:
-            d.text((W // 2, 1868), f"Link en historias · Oferta #{numero}", font=f_cta, fill=(255, 255, 255, int(255 * k)), anchor="mm")
+            d.text((W // 2, 1868), f"Oferta #{numero}", font=f_cta, fill=(255, 255, 255, int(255 * k)), anchor="mm")
         ff.stdin.write(im.tobytes())
     ff.stdin.close()
     if ff.wait() != 0:
