@@ -1,0 +1,73 @@
+"""Publicación en la página de Facebook y en Instagram con la API Graph de Meta.
+
+El token de la página se lee de la variable de entorno META_PAGE_TOKEN
+(en GitHub es un secreto del repositorio; nunca se escribe en el código).
+"""
+import os
+import time
+
+import requests
+
+VERSION = "v27.0"
+GRAPH = f"https://graph.facebook.com/{VERSION}"
+FB_PAGE_ID = "1477012232168540"      # Página Ofertómetromx
+IG_USER_ID = "17841463704423773"     # @ofertometro.mx
+
+
+def _token():
+    t = os.environ.get("META_PAGE_TOKEN")
+    if not t:
+        raise RuntimeError("Falta el secreto META_PAGE_TOKEN")
+    return t
+
+
+def _revisar(r):
+    data = r.json()
+    if r.status_code >= 400 or "error" in data:
+        raise RuntimeError(f"Meta respondió {r.status_code}: {data.get('error', data)}")
+    return data
+
+
+def verificar():
+    """Solo lee: confirma que el token sirve para la página y para Instagram."""
+    tk = _token()
+    pagina = _revisar(requests.get(f"{GRAPH}/{FB_PAGE_ID}", params={"fields": "name,fan_count", "access_token": tk}))
+    ig = _revisar(requests.get(f"{GRAPH}/{IG_USER_ID}", params={"fields": "username,followers_count,media_count", "access_token": tk}))
+    return pagina, ig
+
+
+def publicar_foto_facebook(ruta_imagen, texto):
+    """Sube una imagen fija a la página con su texto (el link va dentro del texto)."""
+    with open(ruta_imagen, "rb") as f:
+        r = requests.post(f"{GRAPH}/{FB_PAGE_ID}/photos",
+                          data={"message": texto, "published": "true", "access_token": _token()},
+                          files={"source": f})
+    return _revisar(r)["post_id"]
+
+
+def publicar_reel_instagram(ruta_video, texto, espera_max=300):
+    """Sube un video como Reel de Instagram (subida directa, sin URL pública)."""
+    tk = _token()
+    cont = _revisar(requests.post(f"{GRAPH}/{IG_USER_ID}/media", data={
+        "media_type": "REELS", "upload_type": "resumable", "caption": texto,
+        "share_to_feed": "true", "access_token": tk}))
+    tam = os.path.getsize(ruta_video)
+    with open(ruta_video, "rb") as f:
+        r = requests.post(f"https://rupload.facebook.com/ig-api-upload/{VERSION}/{cont['id']}",
+                          headers={"Authorization": f"OAuth {tk}", "offset": "0", "file_size": str(tam)},
+                          data=f)
+    _revisar(r)
+    inicio = time.time()
+    while True:
+        estado = _revisar(requests.get(f"{GRAPH}/{cont['id']}",
+                                       params={"fields": "status_code,status", "access_token": tk}))
+        if estado.get("status_code") == "FINISHED":
+            break
+        if estado.get("status_code") in ("ERROR", "EXPIRED"):
+            raise RuntimeError(f"Instagram no pudo procesar el video: {estado}")
+        if time.time() - inicio > espera_max:
+            raise RuntimeError("Instagram tardó demasiado en procesar el video")
+        time.sleep(10)
+    pub = _revisar(requests.post(f"{GRAPH}/{IG_USER_ID}/media_publish",
+                                 data={"creation_id": cont["id"], "access_token": tk}))
+    return pub["id"]

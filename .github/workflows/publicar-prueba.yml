@@ -1,0 +1,44 @@
+name: Publicar oferta (prueba manual)
+
+# Genera el contenido de UN link y lo publica de verdad en Facebook e Instagram.
+on:
+  workflow_dispatch:
+    inputs:
+      link:
+        description: "Link de Mercado Libre (meli.la/...)"
+        required: true
+      confirmar:
+        description: "Escribe PUBLICAR para confirmar que quieres publicarlo"
+        required: true
+
+jobs:
+  publicar:
+    if: ${{ inputs.confirmar == 'PUBLICAR' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-inter
+          pip install -r requirements.txt
+      - name: Generar contenido
+        env:
+          LINK: ${{ inputs.link }}
+        run: |
+          printf '%s\n' "$LINK" > uno.txt
+          FUENTES=$(dirname "$(fc-list | grep -m1 'InterDisplay-Black' | cut -d: -f1)")
+          OFERTOMETRO_FUENTES="$FUENTES/" python generar.py uno.txt salida
+          test -d salida/01 || (echo "El producto no tiene descuento suficiente; no se publica." && exit 1)
+      - name: Publicar en Facebook e Instagram
+        env:
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+        run: python publicar.py carpeta salida/01
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: publicacion
+          path: salida
