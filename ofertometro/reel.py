@@ -47,8 +47,11 @@ def _medidor(img, fraccion, grados, color, centro=GC, R=R, SW=SW):
     img.paste(g, (centro[0] - (R + SW // 2 + 20), centro[1] - (R + SW // 2 + 20)), g)
 
 
-def generar_reel(p, imagen, salida, numero=1):
-    """p: dict de mercadolibre.obtener_producto; imagen: ruta de la foto; salida: .mp4"""
+def generar_reel(p, imagen, salida, numero=1, segundos=SEG, rapidez=1.0):
+    """p: dict de mercadolibre.obtener_producto; imagen: ruta de la foto; salida: .mp4
+
+    Para la cortinilla al final de un video: segundos=4.5, rapidez=1.5 (la animación termina en 3.6 s).
+    """
     pct = p["descuento"]
     idx, etiqueta, color, frac = nivel(pct)
     chips = etiquetas(p)
@@ -89,8 +92,8 @@ def generar_reel(p, imagen, salida, numero=1):
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
          "-i", "-", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", salida],
         stdin=subprocess.PIPE)
-    for fr in range(FPS * SEG):
-        t = fr / FPS
+    for fr in range(int(FPS * segundos)):
+        t = fr / FPS * rapidez
         prog = lambda a, b: (t - a) / (b - a)
         im = base.copy()
         d = ImageDraw.Draw(im, "RGBA")
@@ -119,7 +122,7 @@ def generar_reel(p, imagen, salida, numero=1):
             d.text((64, 1290), dinero(p["precio"]), font=fuente("InterDisplay-Black.otf", t_precio * k), fill=BLANCO, anchor="lm")
         if t >= 2.4:
             k = _ease(prog(2.6, 4.8))
-            wob = 6 * math.sin((t - 4.8) * 30) * math.exp(-(t - 4.8) * 5) if 4.8 < t < 5.6 else 0
+            wob = 6 * math.sin((t - 4.8) * 30 / rapidez) * math.exp(-(t - 4.8) * 5) if 4.8 < t < 5.6 else 0
             _medidor(im, k * frac, 180 - 180 * frac * k + wob, color)
             col = COLORES[min(3, int(k * frac * 4 - 1e-9))] if k > 0 else GRIS
             d.text((760, 1530), f"-{int(round(pct * k))}%", font=f_pct, fill=col, anchor="mm")
