@@ -53,7 +53,7 @@ def publicar_reel_instagram(ruta_video, texto, espera_max=300):
         "share_to_feed": "true", "access_token": tk}))
     tam = os.path.getsize(ruta_video)
     with open(ruta_video, "rb") as f:
-        r = requests.post(f"https://rupload.facebook.com/ig-api-upload/{VERSION}/{cont['id']}",
+        r = requests.post(f"https://rupload.facebook.com/ig-api-upload/{cont['id']}",
                           headers={"Authorization": f"OAuth {tk}", "offset": "0", "file_size": str(tam)},
                           data=f)
     _revisar(r)

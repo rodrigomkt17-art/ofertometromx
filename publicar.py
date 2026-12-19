@@ -1,6 +1,7 @@
 """Uso:
   python publicar.py verificar            -> solo revisa la conexión con Meta (no publica)
-  python publicar.py carpeta salida/01    -> publica esa oferta: foto fija en FB + reel en IG
+  python publicar.py carpeta salida/01 [ambos|facebook|instagram]
+                                          -> publica esa oferta: foto fija en FB + reel en IG
 
 La carpeta es la que crea generar.py (medidor.mp4, facebook.txt, instagram.txt).
 """
@@ -27,9 +28,12 @@ def main():
     carpeta = sys.argv[2]
     leer = lambda n: open(os.path.join(carpeta, n), encoding="utf-8").read().strip()
     video = os.path.join(carpeta, "medidor.mp4")
-    foto = imagen_fija(video, os.path.join(carpeta, "facebook.jpg"))
-    print("Facebook publicado:", publicar.publicar_foto_facebook(foto, leer("facebook.txt")))
-    print("Instagram publicado:", publicar.publicar_reel_instagram(video, leer("instagram.txt")))
+    donde = sys.argv[3] if len(sys.argv) > 3 else "ambos"
+    if donde in ("ambos", "facebook"):
+        foto = imagen_fija(video, os.path.join(carpeta, "facebook.jpg"))
+        print("Facebook publicado:", publicar.publicar_foto_facebook(foto, leer("facebook.txt")))
+    if donde in ("ambos", "instagram"):
+        print("Instagram publicado:", publicar.publicar_reel_instagram(video, leer("instagram.txt")))
 
 
 if __name__ == "__main__":
