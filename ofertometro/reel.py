@@ -136,9 +136,6 @@ def generar_reel(p, imagen, salida, numero=1):
             y = 1700 + int((1 - k) * 240)
             d.rounded_rectangle((64, y, W - 64, y + 130), 30, fill=color)
             d.text((W // 2, y + 65), etiqueta, font=f_banda, fill=(17, 17, 17), anchor="mm")
-        k = _ease(prog(6.0, 6.5))
-        if k > 0.001:
-            d.text((W // 2, 1868), f"Oferta #{numero}", font=f_cta, fill=(255, 255, 255, int(255 * k)), anchor="mm")
         ff.stdin.write(im.tobytes())
     ff.stdin.close()
     if ff.wait() != 0:

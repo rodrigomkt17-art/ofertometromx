@@ -18,7 +18,7 @@ def _cuerpo(p, numero, fecha):
     extra = etiquetas(p)
     if extra:
         lineas.append(" · ".join(extra))
-    lineas += ["", f"Oferta #{numero} · Precio revisado el {fecha}."]
+    lineas += ["", f"Precio revisado el {fecha}."]
     return lineas
 
 
