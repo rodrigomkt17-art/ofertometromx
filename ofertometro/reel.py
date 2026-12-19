@@ -4,7 +4,7 @@ import subprocess
 
 from PIL import Image, ImageDraw
 
-from .estilo import BLANCO, FONDO, GRIS, HANDLE, dinero, etiquetas, fuente, recortar
+from .estilo import BLANCO, FONDO, GRIS, HANDLE, dinero, envolver, etiquetas, fuente, recortar
 from .medidor import COLORES, nivel
 
 W, H, FPS, SEG = 1080, 1920, 30, 8
@@ -71,7 +71,14 @@ def generar_reel(p, imagen, salida, numero=1):
     f_pct = fuente("InterDisplay-Black.otf", 96)
     f_banda = fuente("InterDisplay-Black.otf", 76)
     f_cta = fuente("Inter-Bold.otf", 40)
-    nombre = recortar(d, p["titulo"], f_nombre, 952)
+    # Nombre completo (sin cortar): se achica la letra hasta que quepa en el espacio disponible.
+    for t_nombre in range(44, 25, -2):
+        f_nombre = fuente("Inter-SemiBold.otf", t_nombre)
+        renglones = envolver(d, p["titulo"], f_nombre, 952)
+        alto_renglon = int(t_nombre * 1.22)
+        if len(renglones) * alto_renglon <= 165:
+            break
+    y_antes = 960 + len(renglones) * alto_renglon + 14
     antes = "Antes " + dinero(p["precio_antes"]) if p.get("precio_antes") else ""
     t_precio = 116   # se achica si el precio es largo, para no encimarse con el medidor
     while t_precio > 60 and d.textlength(dinero(p["precio"]), font=fuente("InterDisplay-Black.otf", t_precio)) > 500:
@@ -96,15 +103,16 @@ def generar_reel(p, imagen, salida, numero=1):
             im.paste(c, (64, 300 + int((1 - k) * 80)), c)
         k = _ease(prog(0.9, 1.4))
         if k > 0.001:
-            d.text((64, 960), nombre, font=f_nombre, fill=(255, 255, 255, int(255 * k)))
+            for n, r in enumerate(renglones):
+                d.text((64, 960 + n * alto_renglon), r, font=f_nombre, fill=(255, 255, 255, int(255 * k)))
         k = _ease(prog(1.3, 1.7))
         if k > 0.001 and antes:
-            d.text((64, 1030), antes, font=f_antes, fill=GRIS + (int(255 * k),))
+            d.text((64, y_antes), antes, font=f_antes, fill=GRIS + (int(255 * k),))
             sl = _ease(prog(1.7, 2.1))
             if sl > 0:
                 x0 = 64 + d.textlength("Antes ", font=f_antes)
                 x1 = 64 + d.textlength(antes, font=f_antes)
-                d.line((x0, 1062, x0 + (x1 - x0) * sl, 1056), fill=COLORES[3], width=7)
+                d.line((x0, y_antes + 32, x0 + (x1 - x0) * sl, y_antes + 26), fill=COLORES[3], width=7)
         k = _back(prog(2.0, 2.4))
         if k > 0.001:
             d.text((64, 1290), dinero(p["precio"]), font=fuente("InterDisplay-Black.otf", t_precio * k), fill=BLANCO, anchor="lm")

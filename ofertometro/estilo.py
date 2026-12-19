@@ -26,6 +26,21 @@ def recortar(draw, texto, font, ancho):
     return texto.rstrip() + "…"
 
 
+def envolver(draw, texto, font, ancho):
+    """Parte el texto en renglones que quepan en el ancho dado (sin cortar palabras)."""
+    renglones, actual = [], ""
+    for palabra in texto.split():
+        prueba = (actual + " " + palabra).strip()
+        if draw.textlength(prueba, font=font) <= ancho or not actual:
+            actual = prueba
+        else:
+            renglones.append(actual)
+            actual = palabra
+    if actual:
+        renglones.append(actual)
+    return renglones
+
+
 def etiquetas(p):
     """Hasta 3 etiquetas: estrellas, meses sin intereses y envío."""
     out = []
