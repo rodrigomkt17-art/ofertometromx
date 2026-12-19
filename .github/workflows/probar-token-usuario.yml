@@ -1,0 +1,25 @@
+name: Probar token de usuario ML
+
+# Cambia el código TG-... (de un solo uso) por un token de usuario y prueba si salen los precios.
+# No guarda el token ni publica nada.
+on:
+  workflow_dispatch:
+    inputs:
+      codigo:
+        description: "Código TG-... que aparece en la dirección de Google después de autorizar"
+        required: true
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Probar precios con token de usuario
+        env:
+          ML_CLIENT_SECRET: ${{ secrets.ML_CLIENT_SECRET }}
+          ML_CODE: ${{ inputs.codigo }}
+        run: python probar_token_usuario.py
