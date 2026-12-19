@@ -96,19 +96,25 @@ def _desde_url(video_url, texto, tk, cover_url=None):
 def publicar_reel_instagram(ruta_video, texto, espera_max=300, ensayo=False, video_url=None, cover_url=None):
     """Sube un video como Reel de Instagram.
 
-    Intenta la subida directa; si falla y hay video_url (copia pública del mismo video), usa esa.
-    Con ensayo=True hace todo (crear, subir y procesar) menos publicar: no aparece nada en Instagram."""
+    Prueba en orden: subida directa, URL pública (si hay video_url) y, si la portada (cover_url) causa
+    el error, repite todo sin portada. Con ensayo=True hace todo (crear, subir y procesar) menos publicar."""
     tk = _token()
-    try:
-        cont_id = _subida_directa(ruta_video, texto, tk, cover_url)
-        print("Subida directa OK")
-    except Exception as e:
-        print(f"Subida directa falló: {e}")
-        if not video_url:
-            raise
-        print("Probando con la URL pública:", video_url)
-        cont_id = _desde_url(video_url, texto, tk, cover_url)
-    return _esperar_y_publicar(cont_id, tk, espera_max, ensayo)
+    portadas = [cover_url, None] if cover_url else [None]
+    errores = []
+    for portada in portadas:
+        intentos = [("subida directa", lambda: _subida_directa(ruta_video, texto, tk, portada))]
+        if video_url:
+            intentos.append(("URL pública", lambda: _desde_url(video_url, texto, tk, portada)))
+        for nombre, crear in intentos:
+            etiqueta = f"{nombre}{' con portada' if portada else ' sin portada'}"
+            try:
+                cont_id = crear()
+                print(f"Instagram: {etiqueta} -> contenedor creado, procesando…")
+                return _esperar_y_publicar(cont_id, tk, espera_max, ensayo)
+            except Exception as e:
+                print(f"Instagram: {etiqueta} falló: {e}")
+                errores.append(f"{etiqueta}: {e}")
+    raise RuntimeError("Instagram no aceptó el reel. Intentos:\n  " + "\n  ".join(errores))
 
 
 def publicar_video_facebook(ruta_video, texto, ensayo=False):

@@ -26,7 +26,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt
+      - name: Instalar herramientas
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter > /dev/null
+          pip install -r requirements.txt
       - name: Publicar
         env:
           META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
@@ -34,5 +37,5 @@ jobs:
           DONDE: ${{ inputs.donde }}
         run: |
           case "$NOMBRE" in *..*|*/*) echo "Nombre inválido"; exit 1;; esac
-          test -f "reels/$NOMBRE/video.mp4" || (echo "No existe reels/$NOMBRE/video.mp4" && exit 1)
+          if [ ! -f "reels/$NOMBRE/video.mp4" ]; then echo "No existe reels/$NOMBRE/video.mp4"; ls reels/; exit 1; fi
           python publicar_reel_modelo.py "reels/$NOMBRE" "$DONDE" "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}"

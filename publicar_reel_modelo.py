@@ -28,12 +28,23 @@ def main(carpeta, modo, url_base):
     base = f"{url_base.rstrip('/')}/{carpeta.strip('/')}"
     portada = f"{base}/portada.jpg" if os.path.exists(os.path.join(carpeta, "portada.jpg")) else None
     ensayo = modo == "ensayo"
+    print(f"Video: {os.path.getsize(video) // 1024} KB · portada: {portada or 'sin portada'}")
+    fallos = []
     if modo in ("ensayo", "ambos", "instagram"):
-        print("Instagram:", publicar.publicar_reel_instagram(video, texto_ig, espera_max=600, ensayo=ensayo,
-                                                             video_url=f"{base}/video.mp4", cover_url=portada))
+        try:
+            print("Instagram:", publicar.publicar_reel_instagram(video, texto_ig, espera_max=600, ensayo=ensayo,
+                                                                 video_url=f"{base}/video.mp4", cover_url=portada))
+        except Exception as e:
+            print(f"ERROR Instagram: {e}")
+            fallos.append("Instagram")
     if modo in ("ensayo", "ambos", "facebook"):
-        print("Facebook:", publicar.publicar_video_facebook(video, texto_fb, ensayo=ensayo))
-
+        try:
+            print("Facebook:", publicar.publicar_video_facebook(video, texto_fb, ensayo=ensayo))
+        except Exception as e:
+            print(f"ERROR Facebook: {e}")
+            fallos.append("Facebook")
+    if fallos:
+        sys.exit("Falló: " + ", ".join(fallos))
 
 if __name__ == "__main__":
     main(sys.argv[1], sys.argv[2], sys.argv[3])
