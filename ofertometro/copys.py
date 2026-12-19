@@ -36,6 +36,18 @@ def copy_facebook(p, numero, fecha):
 
 def kit_historia(p, numero):
     niv = nombre(p["descuento"])
-    return (f"Oferta #{numero}: {p['titulo']}\n"
+    return (f"Producto: {p['titulo']}\n"
+            f"Imagen: historia.jpg (deja el sticker en el espacio libre de abajo)\n"
             f"Sticker de link: {p['link']}\n"
             f"Destacada: {EMOJI[niv]} {niv}. Déjala 2 o 3 días y luego quítala.")
+
+
+def copy_reel_modelo(p, numero, fecha, red="instagram"):
+    """Copy del reel con la modelo hecha con IA: lleva aviso de IA y de afiliado."""
+    l = _cuerpo(p, numero, fecha)
+    l += ["🔗 Link en historias y en la bio" if red == "instagram" else f"🔗 Cómpralo aquí: {p['link']}",
+          "", "🤖 Hecho con IA: la presentadora de este video es un personaje creado con inteligencia artificial.",
+          "#publicidad · " + AVISO]
+    if red == "instagram":
+        l += ["", "#ofertas #mercadolibre #descuentos #ofertasmexico #ofertometro #hechoconia"]
+    return "\n".join(l)

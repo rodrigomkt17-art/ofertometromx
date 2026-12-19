@@ -39,7 +39,9 @@ def main():
     video = os.path.join(carpeta, "medidor.mp4")
     donde = sys.argv[3] if len(sys.argv) > 3 else "ambos"
     if donde in ("ambos", "facebook"):
-        foto = imagen_fija(video, os.path.join(carpeta, "facebook.jpg"))
+        foto = os.path.join(carpeta, "facebook.jpg")  # post 1:1 que hace generar.py
+        if not os.path.exists(foto):
+            foto = imagen_fija(video, foto)
         print("Facebook publicado:", publicar.publicar_foto_facebook(foto, leer("facebook.txt")))
     video_ig = os.path.join(carpeta, "instagram.mp4")
     if not os.path.exists(video_ig):

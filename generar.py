@@ -1,7 +1,8 @@
 """Uso: python generar.py productos.txt salida/
 
 Lee un link de Mercado Libre por línea (líneas con # se ignoran) y por cada producto crea
-una carpeta con: datos.json, foto.png, medidor.mp4, instagram.txt, facebook.txt e historia.txt.
+una carpeta con: datos.json, foto.png, medidor.mp4 (reel IG), portada.jpg (4:5), facebook.jpg (1:1),
+historia.jpg (9:16), instagram.txt, facebook.txt e historia.txt.
 """
 import datetime
 import json
@@ -13,6 +14,7 @@ from PIL import Image
 from ofertometro.copys import copy_facebook, copy_instagram, kit_historia
 from ofertometro.medidor import DESCUENTO_MINIMO
 from ofertometro.mercadolibre import descargar_imagen, obtener_producto
+from ofertometro.piezas import historia, portada_reel, post_facebook
 from ofertometro.reel import generar_reel
 
 
@@ -39,6 +41,9 @@ def main(lista, salida):
         Image.open(crudo).convert("RGB").save(foto)
         os.remove(crudo)
         generar_reel(p, foto, os.path.join(carpeta, "medidor.mp4"), numero)
+        portada_reel(p, foto, os.path.join(carpeta, "portada.jpg"))
+        post_facebook(p, foto, os.path.join(carpeta, "facebook.jpg"))
+        historia(p, foto, os.path.join(carpeta, "historia.jpg"))
         for nombre, texto in (("instagram.txt", copy_instagram(p, numero, fecha)),
                               ("facebook.txt", copy_facebook(p, numero, fecha)),
                               ("historia.txt", kit_historia(p, numero))):

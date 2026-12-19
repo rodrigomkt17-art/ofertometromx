@@ -22,7 +22,7 @@ def _back(t):
     return 1 + (c + 1) * (t - 1) ** 3 + c * (t - 1) ** 2
 
 
-def _medidor(img, fraccion, grados, color):
+def _medidor(img, fraccion, grados, color, centro=GC, R=R, SW=SW):
     S = 2
     g = Image.new("RGBA", ((R * 2 + SW + 40) * S, (R + SW + 60) * S), (0, 0, 0, 0))
     gd = ImageDraw.Draw(g)
@@ -35,15 +35,16 @@ def _medidor(img, fraccion, grados, color):
         if lit > 0:
             gd.arc(caja, a0, a0 + 45 * lit, fill=c + (255,), width=SW * S)
     a = math.radians(grados)
-    L = (R - 30) * S
+    L = round(R * 0.857) * S
     punta = (ox + L * math.cos(a), oy - L * math.sin(a))
     p = math.radians(grados + 90)
-    w = 12 * S
+    w = round(R * 0.057) * S
     gd.polygon([punta, (ox + w * math.cos(p), oy - w * math.sin(p)), (ox - w * math.cos(p), oy + w * math.sin(p))], fill=BLANCO)
-    gd.ellipse((ox - 30 * S, oy - 30 * S, ox + 30 * S, oy + 30 * S), fill=BLANCO)
-    gd.ellipse((ox - 12 * S, oy - 12 * S, ox + 12 * S, oy + 12 * S), fill=color)
+    c1, c2 = round(R * 0.143) * S, round(R * 0.057) * S
+    gd.ellipse((ox - c1, oy - c1, ox + c1, oy + c1), fill=BLANCO)
+    gd.ellipse((ox - c2, oy - c2, ox + c2, oy + c2), fill=color)
     g = g.resize((g.width // S, g.height // S), Image.LANCZOS)
-    img.paste(g, (GC[0] - (R + SW // 2 + 20), GC[1] - (R + SW // 2 + 20)), g)
+    img.paste(g, (centro[0] - (R + SW // 2 + 20), centro[1] - (R + SW // 2 + 20)), g)
 
 
 def generar_reel(p, imagen, salida, numero=1):
