@@ -1,4 +1,5 @@
 """Lee los datos públicos de un producto de Mercado Libre a partir de su link (incluye links meli.la)."""
+import html
 import re
 import urllib.request
 
@@ -19,7 +20,7 @@ def _num(pat, s, cast=float):
 def obtener_producto(link):
     final_url, s = _get(link)
     titulo = re.search(r'og:title" content="([^"]+)"', s)
-    titulo = re.sub(r"\s*-\s*\$\s*[\d,.]+$", "", titulo.group(1)).strip() if titulo else ""
+    titulo = re.sub(r"\s*-\s*\$\s*[\d,.]+$", "", html.unescape(titulo.group(1))).strip() if titulo else ""
     imagen = re.search(r'og:image" content="([^"]+)"', s)
     imagen = imagen.group(1).replace("-P.webp", "-O.webp") if imagen else None
     # El primer bloque de precio de la página corresponde al producto compartido.
