@@ -50,7 +50,7 @@ def _medidor(img, fraccion, grados, color, centro=GC, R=R, SW=SW):
 def generar_reel(p, imagen, salida, numero=1, segundos=SEG, rapidez=1.0, encabezado=True, cierre_logo=0.0):
     """p: dict de mercadolibre.obtener_producto; imagen: ruta de la foto; salida: .mp4
 
-    Cortinilla al final de un video con modelo: segundos=4, rapidez=1.7, encabezado=False, cierre_logo=1.5
+    Cortinilla al final de un video con modelo: segundos=6, rapidez=1.3, encabezado=False, cierre_logo=2
     (medidor sin logo ni @ arriba y luego el logo en grande sobre negro).
     """
     pct = p["descuento"]
