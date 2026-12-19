@@ -2,7 +2,7 @@
 
 Genera el contenido de todos los links (generar.py) y arma la agenda (cola/cola.json):
 se publican TODOS los productos, el de más descuento primero, empezando en cuanto termina
-la preparación y con 30 a 45 minutos entre uno y otro. De 23:00 a 8:00 no se publica:
+la preparación y con 30 a 45 minutos entre uno y otro. De 20:00 a 8:00 no se publica:
 lo que no alcance a salir pasa a la mañana siguiente.
 """
 import datetime
@@ -15,7 +15,7 @@ import generar
 from publicar import preparar_video_ig
 
 ESPACIO_MIN, ESPACIO_MAX = 30, 45     # minutos entre publicaciones
-NOCHE_INICIO, NOCHE_FIN = 23, 8       # horas sin publicar (CDMX)
+NOCHE_INICIO, NOCHE_FIN = 20, 8       # horas sin publicar (CDMX): de 8 pm a 8 am
 
 
 def siguiente_hora(t):
