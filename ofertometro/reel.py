@@ -4,7 +4,7 @@ import subprocess
 
 from PIL import Image, ImageDraw
 
-from .estilo import BLANCO, FONDO, GRIS, HANDLE, dinero, envolver, etiquetas, fuente, recortar
+from .estilo import BLANCO, FONDO, GRIS, HANDLE, dinero, envolver, etiquetas, fuente, pegar_logo, recortar
 from .medidor import COLORES, nivel
 
 W, H, FPS, SEG = 1080, 1920, 30, 8
@@ -58,10 +58,8 @@ def generar_reel(p, imagen, salida, numero=1, segundos=SEG, rapidez=1.0):
 
     base = Image.new("RGB", (W, H), FONDO)
     d = ImageDraw.Draw(base)
-    f = fuente("InterDisplay-Bold.otf", 56)
-    d.text((64, 70), "Ofertó", font=f, fill=BLANCO)
-    d.text((64 + d.textlength("Ofertó", font=f), 70), "metro", font=f, fill=color)
-    d.text((W - 64, 84), HANDLE, font=fuente("Inter-Regular.otf", 30), fill=(184, 187, 194), anchor="ra")
+    d.text((64, 84), HANDLE, font=fuente("Inter-Regular.otf", 32), fill=(184, 187, 194))
+    pegar_logo(base, 130, True, 36, 50)
 
     tarjeta = Image.new("RGBA", (952, 620), (0, 0, 0, 0))
     ImageDraw.Draw(tarjeta).rounded_rectangle((0, 0, 951, 619), 36, fill=BLANCO)
@@ -99,7 +97,7 @@ def generar_reel(p, imagen, salida, numero=1, segundos=SEG, rapidez=1.0):
         d = ImageDraw.Draw(im, "RGBA")
         k = _back(prog(0, 0.5))
         if k > 0.001:
-            d.text((W // 2, 210), f"¡BAJÓ {pct}% HOY!", font=fuente("InterDisplay-Black.otf", 92 * k), fill=BLANCO, anchor="mm")
+            d.text((W // 2, 232), f"¡BAJÓ {pct}% HOY!", font=fuente("InterDisplay-Black.otf", 92 * k), fill=BLANCO, anchor="mm")
         k = _ease(prog(0.3, 1.0))
         if k > 0.001:
             c = tarjeta.copy()

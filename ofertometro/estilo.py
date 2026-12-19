@@ -1,6 +1,6 @@
 """Fuentes, colores y utilidades de dibujo compartidas."""
 import os
-from PIL import ImageFont
+from PIL import Image, ImageFont
 
 FUENTES = os.environ.get("OFERTOMETRO_FUENTES", "/usr/share/fonts/opentype/inter/")
 FONDO = (17, 18, 20)
@@ -52,3 +52,13 @@ def etiquetas(p):
     if p.get("envio_gratis"):
         out.append("Envío gratis · FULL" if p.get("full") else "Envío gratis")
     return out[:3]
+
+
+LOGO = os.path.join(os.path.dirname(__file__), "recursos", "logo.png")
+
+
+def pegar_logo(img, tam, esquina_der, y, margen=56):
+    """Pega el logo redondo (con transparencia) en una esquina superior."""
+    logo = Image.open(LOGO).convert("RGBA").resize((tam, tam), Image.LANCZOS)
+    x = img.width - margen - tam if esquina_der else margen
+    img.paste(logo, (x, y), logo)
