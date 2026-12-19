@@ -16,6 +16,9 @@ on:
         description: "Escribe PUBLICAR para confirmar (también se pide en el ensayo)"
         required: true
 
+permissions:
+  contents: write   # para dejar una copia pública del video en la rama "medios" (respaldo para Instagram)
+
 jobs:
   publicar:
     if: ${{ inputs.confirmar == 'PUBLICAR' }}
@@ -38,6 +41,20 @@ jobs:
           FUENTES=$(dirname "$(fc-list | grep -m1 'InterDisplay-Black' | cut -d: -f1)")
           OFERTOMETRO_FUENTES="$FUENTES/" python generar.py uno.txt salida
           test -d salida/01 || (echo "El producto no tiene descuento suficiente; no se publica." && exit 1)
+      - name: Copia pública del video (respaldo para Instagram)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -c "from publicar import preparar_video_ig as p; p('salida/01/medidor.mp4','salida/01/instagram.mp4')"
+          ARCH="reel-${{ github.run_id }}.mp4"
+          mkdir -p /tmp/medios && cp salida/01/instagram.mp4 "/tmp/medios/$ARCH"
+          cd /tmp/medios
+          git init -q -b medios
+          git config user.name "ofertometro-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add . && git commit -qm "video para Instagram"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" medios
+          echo "IG_VIDEO_URL=https://raw.githubusercontent.com/${{ github.repository }}/medios/$ARCH" >> "$GITHUB_ENV"
       - name: Publicar en Facebook e Instagram
         env:
           META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}

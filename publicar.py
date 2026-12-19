@@ -19,6 +19,15 @@ def imagen_fija(video, salida):
     return salida
 
 
+def preparar_video_ig(video, salida):
+    """Copia del video con pista de audio silenciosa (AAC 48 kHz), formato que Instagram pide para Reels."""
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", video,
+                    "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
+                    "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-shortest",
+                    "-movflags", "+faststart", salida], check=True)
+    return salida
+
+
 def main():
     if sys.argv[1] == "verificar":
         pagina, ig = publicar.verificar()
@@ -32,10 +41,14 @@ def main():
     if donde in ("ambos", "facebook"):
         foto = imagen_fija(video, os.path.join(carpeta, "facebook.jpg"))
         print("Facebook publicado:", publicar.publicar_foto_facebook(foto, leer("facebook.txt")))
+    video_ig = os.path.join(carpeta, "instagram.mp4")
+    if not os.path.exists(video_ig):
+        video_ig = preparar_video_ig(video, video_ig)
+    url = os.environ.get("IG_VIDEO_URL")
     if donde in ("ambos", "instagram"):
-        print("Instagram publicado:", publicar.publicar_reel_instagram(video, leer("instagram.txt")))
+        print("Instagram publicado:", publicar.publicar_reel_instagram(video_ig, leer("instagram.txt"), video_url=url))
     if donde == "ensayo-instagram":
-        print(publicar.publicar_reel_instagram(video, leer("instagram.txt"), ensayo=True))
+        print(publicar.publicar_reel_instagram(video_ig, leer("instagram.txt"), ensayo=True, video_url=url))
 
 
 if __name__ == "__main__":
