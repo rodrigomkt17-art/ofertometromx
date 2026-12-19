@@ -1,0 +1,51 @@
+name: Preparar el día
+
+# Se corre solo cada vez que guardas productos.txt en main (o a mano con "Run workflow").
+# Genera todas las piezas, arma la agenda de publicaciones y la deja en la rama "cola".
+# No publica nada.
+on:
+  push:
+    branches: [main]
+    paths: [productos.txt]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cola
+  cancel-in-progress: false
+
+jobs:
+  preparar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-inter
+          pip install -r requirements.txt
+      - name: Generar piezas y agenda
+        run: |
+          FUENTES=$(dirname "$(fc-list | grep -m1 'InterDisplay-Black' | cut -d: -f1)")
+          mkdir -p /tmp/cola
+          OFERTOMETRO_FUENTES="$FUENTES/" python preparar_dia.py productos.txt /tmp/cola
+          cat /tmp/cola/README.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Guardar en la rama "cola"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd /tmp/cola
+          git init -q -b cola
+          git config user.name "ofertometro-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add . && git commit -qm "Agenda del día"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" cola
+      - uses: actions/upload-artifact@v4
+        with:
+          name: contenido-del-dia
+          path: /tmp/cola/salida

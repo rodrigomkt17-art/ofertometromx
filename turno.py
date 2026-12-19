@@ -1,0 +1,112 @@
+"""Publica la siguiente oferta de la agenda del día (la arma preparar_dia.py en la rama "cola").
+
+Uso:
+  python turno.py preparar cola/ [--forzar]   -> elige la publicación que toca, revisa el precio
+                                                 y rehace las piezas si cambió (escribe cola/turno.json)
+  python turno.py publicar cola/ MODO URL_BASE -> publica lo elegido. MODO: ensayo | real
+                                                 URL_BASE: URL pública de la rama "cola" (para portada y respaldo del video)
+
+En modo ensayo no se publica nada: Instagram sube y procesa el reel sin publicarlo, y en Facebook solo se revisa la conexión.
+"""
+import json
+import os
+import sys
+
+import generar
+from ofertometro import publicar
+from ofertometro.medidor import DESCUENTO_MINIMO
+from ofertometro.mercadolibre import obtener_producto
+from preparar_dia import guardar
+from publicar import preparar_video_ig
+
+
+def _cargar(cola):
+    return json.load(open(os.path.join(cola, "cola.json"), encoding="utf-8"))
+
+
+def preparar(cola, forzar=False):
+    data = _cargar(cola)
+    ahora = generar.ahora_cdmx()
+    turno_path = os.path.join(cola, "turno.json")
+    if os.path.exists(turno_path):
+        os.remove(turno_path)
+    if data["fecha"] != ahora.strftime("%Y-%m-%d") and not forzar:
+        print(f"La agenda es del {data['fecha']}; hoy no hay agenda nueva. Nada que publicar.")
+        return
+    hora = ahora.strftime("%H:%M")
+    pend = [a for a in data["publicaciones"] if a["estado"] in ("pendiente", "lista") and (forzar or a["hora"] <= hora)]
+    if not pend:
+        print(f"{hora}: no hay publicaciones pendientes para esta hora.")
+        return
+    a = pend[0]
+    carpeta = os.path.join(cola, "salida", a["carpeta"])
+    viejo = json.load(open(os.path.join(carpeta, "datos.json"), encoding="utf-8"))
+    print(f"Toca: {a['hora']} · {a['titulo']} (-{a['descuento_inicial']}% al prepararse)")
+    try:
+        p = obtener_producto(a["link"])
+    except Exception as e:
+        a["estado"], a["detalle"] = "error", f"no se pudo revisar el precio: {e}"[:200]
+        guardar(cola, data)
+        print(a["detalle"])
+        return
+    if not p["precio"] or p["descuento"] < DESCUENTO_MINIMO:
+        a["estado"], a["detalle"] = "saltada", f"ya no tiene descuento suficiente ({p['descuento']}%)"
+        guardar(cola, data)
+        print("Se salta:", a["detalle"])
+        return
+    fecha = ahora.strftime("%d/%m/%Y %H:%M")
+    numero = int(a["carpeta"])
+    if (p["precio"], p["precio_antes"], p["descuento"]) != (viejo["precio"], viejo["precio_antes"], viejo["descuento"]):
+        print(f"El precio cambió: ${viejo['precio']} -{viejo['descuento']}% -> ${p['precio']} -{p['descuento']}%. Rehago las piezas.")
+        generar.generar_producto(p, carpeta, numero, fecha)
+        preparar_video_ig(os.path.join(carpeta, "medidor.mp4"), os.path.join(carpeta, "instagram.mp4"))
+        a["detalle"] = f"precio actualizado: ${p['precio']:,.0f} (-{p['descuento']}%)"
+    else:
+        generar.escribir_textos(p, carpeta, numero, fecha)   # solo cambia la hora de "Precio revisado"
+        a["detalle"] = f"precio confirmado: ${p['precio']:,.0f} (-{p['descuento']}%)"
+    a["estado"] = "lista"
+    guardar(cola, data)
+    json.dump({"carpeta": a["carpeta"], "hora": a["hora"]}, open(turno_path, "w"))
+    print(a["detalle"])
+
+
+def publicar_turno(cola, modo, url_base):
+    turno_path = os.path.join(cola, "turno.json")
+    if not os.path.exists(turno_path):
+        print("No hay nada que publicar en este turno.")
+        return
+    t = json.load(open(turno_path))
+    data = _cargar(cola)
+    a = next(x for x in data["publicaciones"] if x["carpeta"] == t["carpeta"] and x["hora"] == t["hora"])
+    carpeta = os.path.join(cola, "salida", a["carpeta"])
+    leer = lambda n: open(os.path.join(carpeta, n), encoding="utf-8").read().strip()
+    base = f"{url_base.rstrip('/')}/salida/{a['carpeta']}"
+    ensayo = modo != "real"
+    resultados = []
+    try:
+        if ensayo:
+            publicar.verificar()
+            resultados.append("FB: ensayo OK (no se publicó)")
+        else:
+            resultados.append("FB: " + publicar.publicar_foto_facebook(os.path.join(carpeta, "facebook.jpg"), leer("facebook.txt")))
+        r = publicar.publicar_reel_instagram(os.path.join(carpeta, "instagram.mp4"), leer("instagram.txt"),
+                                             ensayo=ensayo, video_url=f"{base}/instagram.mp4",
+                                             cover_url=f"{base}/portada.jpg")
+        resultados.append("IG: " + ("ensayo OK (no se publicó)" if ensayo else r))
+        a["estado"] = "ensayo OK" if ensayo else "publicada"
+    except Exception as e:
+        resultados.append(f"error: {e}"[:300])
+        a["estado"] = "error"
+    a["detalle"] = (a["detalle"] + " · " + " · ".join(resultados)).strip(" ·")
+    guardar(cola, data)
+    os.remove(turno_path)
+    print("\n".join(resultados))
+    if a["estado"] == "error":
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    if sys.argv[1] == "preparar":
+        preparar(sys.argv[2], "--forzar" in sys.argv)
+    else:
+        publicar_turno(sys.argv[2], sys.argv[3], sys.argv[4])

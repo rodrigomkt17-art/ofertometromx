@@ -1,0 +1,83 @@
+name: Publicar turno
+
+# Revisa la agenda de la rama "cola" y publica la oferta que toca (una por corrida).
+# Antes de publicar vuelve a revisar el precio; si ya no tiene descuento, la salta.
+#
+# MODO: se controla con la variable del repositorio MODO_PUBLICACION
+#   (Settings > Secrets and variables > Actions > Variables).
+#   Si no existe o dice cualquier cosa distinta de "real", corre en ENSAYO: no publica nada.
+on:
+  schedule:
+    # Horarios de CDMX (UTC-6): 10:00, 13:00, 16:00, 19:00 y 21:00. GitHub a veces se retrasa unos minutos.
+    - cron: "5 16,19,22 * * *"
+    - cron: "5 1,3 * * *"
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: "Tomar la siguiente pendiente aunque no sea su hora (para probar)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cola
+  cancel-in-progress: false
+
+jobs:
+  turno:
+    runs-on: ubuntu-latest
+    env:
+      MODO: ${{ vars.MODO_PUBLICACION == 'real' && 'real' || 'ensayo' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Traer la agenda (rama cola)
+        run: |
+          if git fetch -q origin cola; then
+            git worktree add -q /tmp/cola origin/cola
+          else
+            echo "Todavía no hay agenda: guarda productos.txt primero."
+          fi
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-inter
+          pip install -r requirements.txt
+      - name: Elegir la oferta y revisar el precio
+        run: |
+          test -f /tmp/cola/cola.json || exit 0
+          echo "Modo: $MODO"
+          FUENTES=$(dirname "$(fc-list | grep -m1 'InterDisplay-Black' | cut -d: -f1)")
+          OFERTOMETRO_FUENTES="$FUENTES/" python turno.py preparar /tmp/cola ${{ inputs.forzar && '--forzar' || '' }}
+      - name: Subir piezas actualizadas (portada y video quedan públicos para Instagram)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -f /tmp/cola/cola.json || exit 0
+          cd /tmp/cola
+          git config user.name "ofertometro-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A && (git commit -qm "Turno: revisión de precio" || true)
+          git push -q "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" HEAD:cola
+      - name: Publicar
+        env:
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+        run: |
+          test -f /tmp/cola/turno.json || exit 0
+          # URL fija al commit recién subido (evita copias viejas en caché)
+          SHA=$(git -C /tmp/cola rev-parse HEAD)
+          python turno.py publicar /tmp/cola "$MODO" "https://raw.githubusercontent.com/${{ github.repository }}/$SHA"
+      - name: Guardar resultado en la agenda
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -f /tmp/cola/cola.json || exit 0
+          cd /tmp/cola
+          git add -A && (git commit -qm "Turno: resultado" || true)
+          git push -q "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" HEAD:cola
+          cat README.md >> "$GITHUB_STEP_SUMMARY"

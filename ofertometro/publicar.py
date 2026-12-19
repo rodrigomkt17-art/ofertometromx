@@ -64,11 +64,17 @@ def _esperar_y_publicar(cont_id, tk, espera_max, ensayo):
     return pub["id"]
 
 
-def _subida_directa(ruta_video, texto, tk):
+def _datos_reel(texto, tk, cover_url):
+    d = {"media_type": "REELS", "caption": texto, "share_to_feed": "true", "access_token": tk}
+    if cover_url:
+        d["cover_url"] = cover_url   # portada personalizada (URL pública de la imagen)
+    return d
+
+
+def _subida_directa(ruta_video, texto, tk, cover_url=None):
     """Método 1: subida del archivo a rupload.facebook.com (no necesita URL pública)."""
-    cont = _revisar(requests.post(f"{GRAPH}/{IG_USER_ID}/media", data={
-        "media_type": "REELS", "upload_type": "resumable", "caption": texto,
-        "share_to_feed": "true", "access_token": tk}))
+    cont = _revisar(requests.post(f"{GRAPH}/{IG_USER_ID}/media",
+                                  data={**_datos_reel(texto, tk, cover_url), "upload_type": "resumable"}))
     with open(ruta_video, "rb") as f:
         datos = f.read()
     r = requests.post(f"https://rupload.facebook.com/ig-api-upload/{cont['id']}",
@@ -80,27 +86,41 @@ def _subida_directa(ruta_video, texto, tk):
     return cont["id"]
 
 
-def _desde_url(video_url, texto, tk):
+def _desde_url(video_url, texto, tk, cover_url=None):
     """Método 2: Instagram descarga el video desde una URL pública."""
-    cont = _revisar(requests.post(f"{GRAPH}/{IG_USER_ID}/media", data={
-        "media_type": "REELS", "video_url": video_url, "caption": texto,
-        "share_to_feed": "true", "access_token": tk}))
+    cont = _revisar(requests.post(f"{GRAPH}/{IG_USER_ID}/media",
+                                  data={**_datos_reel(texto, tk, cover_url), "video_url": video_url}))
     return cont["id"]
 
 
-def publicar_reel_instagram(ruta_video, texto, espera_max=300, ensayo=False, video_url=None):
+def publicar_reel_instagram(ruta_video, texto, espera_max=300, ensayo=False, video_url=None, cover_url=None):
     """Sube un video como Reel de Instagram.
 
     Intenta la subida directa; si falla y hay video_url (copia pública del mismo video), usa esa.
     Con ensayo=True hace todo (crear, subir y procesar) menos publicar: no aparece nada en Instagram."""
     tk = _token()
     try:
-        cont_id = _subida_directa(ruta_video, texto, tk)
+        cont_id = _subida_directa(ruta_video, texto, tk, cover_url)
         print("Subida directa OK")
     except Exception as e:
         print(f"Subida directa falló: {e}")
         if not video_url:
             raise
         print("Probando con la URL pública:", video_url)
-        cont_id = _desde_url(video_url, texto, tk)
+        cont_id = _desde_url(video_url, texto, tk, cover_url)
     return _esperar_y_publicar(cont_id, tk, espera_max, ensayo)
+
+
+def publicar_video_facebook(ruta_video, texto, ensayo=False):
+    """Sube un video (reel con modelo) a la página de Facebook con su texto.
+
+    Con ensayo=True solo revisa que el archivo exista y que el token sirva; no sube nada."""
+    tk = _token()
+    if ensayo:
+        _revisar(requests.get(f"{GRAPH}/{FB_PAGE_ID}", params={"fields": "name", "access_token": tk}))
+        return f"ENSAYO OK (Facebook): se subiría {os.path.basename(ruta_video)} ({os.path.getsize(ruta_video) // 1024} KB)"
+    with open(ruta_video, "rb") as f:
+        r = requests.post(f"https://graph-video.facebook.com/{VERSION}/{FB_PAGE_ID}/videos",
+                          data={"description": texto, "published": "true", "access_token": tk},
+                          files={"source": f}, timeout=600)
+    return _revisar(r)["id"]

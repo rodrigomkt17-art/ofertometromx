@@ -1,0 +1,38 @@
+name: Publicar reel con modelo
+
+# Publica un reel con modelo YA APROBADO por Pirru (carpeta reels/<nombre> con video.mp4, portada.jpg y link.txt).
+# Revisa el precio antes de publicar y arma los copys con el precio del momento.
+on:
+  workflow_dispatch:
+    inputs:
+      nombre:
+        description: "Nombre de la carpeta dentro de reels/ (ej. 2026-12-20-sony)"
+        required: true
+      donde:
+        description: "Dónde publicar"
+        type: choice
+        options: [ensayo, ambos, instagram, facebook]
+        default: ensayo
+      confirmar:
+        description: "Escribe PUBLICAR para confirmar (también se pide en el ensayo)"
+        required: true
+
+jobs:
+  publicar:
+    if: ${{ inputs.confirmar == 'PUBLICAR' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Publicar
+        env:
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+          NOMBRE: ${{ inputs.nombre }}
+          DONDE: ${{ inputs.donde }}
+        run: |
+          case "$NOMBRE" in *..*|*/*) echo "Nombre inválido"; exit 1;; esac
+          test -f "reels/$NOMBRE/video.mp4" || (echo "No existe reels/$NOMBRE/video.mp4" && exit 1)
+          python publicar_reel_modelo.py "reels/$NOMBRE" "$DONDE" "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}"

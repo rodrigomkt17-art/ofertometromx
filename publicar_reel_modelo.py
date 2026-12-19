@@ -1,0 +1,39 @@
+"""Uso: python publicar_reel_modelo.py reels/<nombre> MODO URL_BASE
+
+La carpeta trae: video.mp4 (reel editado y aprobado), portada.jpg (4:5) y link.txt (meli.la del producto).
+MODO: ensayo | ambos | instagram | facebook.  En ensayo no se publica nada.
+URL_BASE: URL pública de la raíz del repo (para la portada y el respaldo del video en Instagram).
+Antes de publicar revisa el precio; si ya no tiene descuento suficiente, no publica.
+"""
+import os
+import sys
+
+import generar
+from ofertometro import publicar
+from ofertometro.copys import copy_reel_modelo
+from ofertometro.medidor import DESCUENTO_MINIMO
+from ofertometro.mercadolibre import obtener_producto
+
+
+def main(carpeta, modo, url_base):
+    link = open(os.path.join(carpeta, "link.txt"), encoding="utf-8").read().strip()
+    p = obtener_producto(link)
+    if not p["precio"] or p["descuento"] < DESCUENTO_MINIMO:
+        sys.exit(f"No se publica: el producto ya no tiene descuento suficiente ({p['descuento']}%).")
+    fecha = generar.ahora_cdmx().strftime("%d/%m/%Y %H:%M")
+    texto_ig = copy_reel_modelo(p, 1, fecha, "instagram")
+    texto_fb = copy_reel_modelo(p, 1, fecha, "facebook")
+    print(f"Precio de hoy: ${p['precio']:,.0f} (-{p['descuento']}%)\n\n--- Instagram ---\n{texto_ig}\n\n--- Facebook ---\n{texto_fb}\n")
+    video = os.path.join(carpeta, "video.mp4")
+    base = f"{url_base.rstrip('/')}/{carpeta.strip('/')}"
+    portada = f"{base}/portada.jpg" if os.path.exists(os.path.join(carpeta, "portada.jpg")) else None
+    ensayo = modo == "ensayo"
+    if modo in ("ensayo", "ambos", "instagram"):
+        print("Instagram:", publicar.publicar_reel_instagram(video, texto_ig, espera_max=600, ensayo=ensayo,
+                                                             video_url=f"{base}/video.mp4", cover_url=portada))
+    if modo in ("ensayo", "ambos", "facebook"):
+        print("Facebook:", publicar.publicar_video_facebook(video, texto_fb, ensayo=ensayo))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], sys.argv[2], sys.argv[3])
