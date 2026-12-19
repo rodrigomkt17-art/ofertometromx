@@ -5,6 +5,7 @@ No imprime el token ni lo guarda. No publica nada.
 """
 import json
 import os
+import re
 
 import requests
 
@@ -13,6 +14,9 @@ from ofertometro import ml_api
 
 def main():
     code = os.environ["ML_CODE"].strip()
+    m = re.search(r"(TG-[A-Za-z0-9-]+)", code)   # acepta el código solo o la dirección completa
+    code = m.group(1) if m else code
+    print("Código recibido:", code[:6] + "…", "largo", len(code))
     r = requests.post(f"{ml_api.API}/oauth/token", data={
         "grant_type": "authorization_code", "client_id": ml_api.CLIENT_ID,
         "client_secret": os.environ["ML_CLIENT_SECRET"], "code": code,

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       codigo:
-        description: "Código TG-... que aparece en la dirección de Google después de autorizar"
+        description: "Pega la dirección completa de Google (o solo el código TG-...)"
         required: true
 
 jobs:
