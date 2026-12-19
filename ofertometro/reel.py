@@ -4,7 +4,7 @@ import subprocess
 
 from PIL import Image, ImageDraw
 
-from .estilo import BLANCO, FONDO, GRIS, HANDLE, dinero, envolver, etiquetas, fuente, pegar_logo, recortar
+from .estilo import BLANCO, FONDO, GRIS, HANDLE, LOGO, dinero, envolver, etiquetas, fuente, pegar_logo, recortar
 from .medidor import COLORES, nivel
 
 W, H, FPS, SEG = 1080, 1920, 30, 8
@@ -47,10 +47,11 @@ def _medidor(img, fraccion, grados, color, centro=GC, R=R, SW=SW):
     img.paste(g, (centro[0] - (R + SW // 2 + 20), centro[1] - (R + SW // 2 + 20)), g)
 
 
-def generar_reel(p, imagen, salida, numero=1, segundos=SEG, rapidez=1.0):
+def generar_reel(p, imagen, salida, numero=1, segundos=SEG, rapidez=1.0, encabezado=True, cierre_logo=0.0):
     """p: dict de mercadolibre.obtener_producto; imagen: ruta de la foto; salida: .mp4
 
-    Para la cortinilla al final de un video: segundos=4.5, rapidez=1.5 (la animación termina en 3.6 s).
+    Cortinilla al final de un video con modelo: segundos=4, rapidez=1.7, encabezado=False, cierre_logo=1.5
+    (medidor sin logo ni @ arriba y luego el logo en grande sobre negro).
     """
     pct = p["descuento"]
     idx, etiqueta, color, frac = nivel(pct)
@@ -58,8 +59,9 @@ def generar_reel(p, imagen, salida, numero=1, segundos=SEG, rapidez=1.0):
 
     base = Image.new("RGB", (W, H), FONDO)
     d = ImageDraw.Draw(base)
-    d.text((64, 84), HANDLE, font=fuente("Inter-Regular.otf", 32), fill=(184, 187, 194))
-    pegar_logo(base, 130, True, 36, 50)
+    if encabezado:
+        d.text((64, 84), HANDLE, font=fuente("Inter-Regular.otf", 32), fill=(184, 187, 194))
+        pegar_logo(base, 130, True, 36, 50)
 
     tarjeta = Image.new("RGBA", (952, 620), (0, 0, 0, 0))
     ImageDraw.Draw(tarjeta).rounded_rectangle((0, 0, 951, 619), 36, fill=BLANCO)
@@ -139,6 +141,15 @@ def generar_reel(p, imagen, salida, numero=1, segundos=SEG, rapidez=1.0):
             d.rounded_rectangle((64, y, W - 64, y + 130), 30, fill=color)
             d.text((W // 2, y + 65), etiqueta, font=f_banda, fill=(17, 17, 17), anchor="mm")
         ff.stdin.write(im.tobytes())
+    if cierre_logo > 0:
+        logo = Image.open(LOGO).convert("RGBA")
+        for fr in range(int(FPS * cierre_logo)):
+            k = _back(fr / FPS / 0.35)
+            im = Image.new("RGB", (W, H), (0, 0, 0))
+            tam = max(2, int(640 * k))
+            lg = logo.resize((tam, tam), Image.LANCZOS)
+            im.paste(lg, ((W - tam) // 2, (H - tam) // 2 - 40), lg)
+            ff.stdin.write(im.tobytes())
     ff.stdin.close()
     if ff.wait() != 0:
         raise RuntimeError("ffmpeg falló al generar " + salida)
