@@ -1,4 +1,4 @@
-"""Publica la siguiente oferta de la agenda del día (la arma preparar_dia.py en la rama "cola").
+"""Publica la siguiente oferta de la agenda (la arma preparar_dia.py en la rama "cola").
 
 Uso:
   python turno.py preparar cola/ [--forzar]   -> elige la publicación que toca, revisa el precio
@@ -30,11 +30,9 @@ def preparar(cola, forzar=False):
     turno_path = os.path.join(cola, "turno.json")
     if os.path.exists(turno_path):
         os.remove(turno_path)
-    if data["fecha"] != ahora.strftime("%Y-%m-%d") and not forzar:
-        print(f"La agenda es del {data['fecha']}; hoy no hay agenda nueva. Nada que publicar.")
-        return
-    hora = ahora.strftime("%H:%M")
-    pend = [a for a in data["publicaciones"] if a["estado"] in ("pendiente", "lista") and (forzar or a["hora"] <= hora)]
+    hora = ahora.strftime("%Y-%m-%d %H:%M")
+    pend = [a for a in data["publicaciones"]
+            if a["estado"] in ("pendiente", "lista") and (forzar or a.get("cuando", data["fecha"] + " " + a["hora"]) <= hora)]
     if not pend:
         print(f"{hora}: no hay publicaciones pendientes para esta hora.")
         return
@@ -77,7 +75,7 @@ def publicar_turno(cola, modo, url_base):
         return
     t = json.load(open(turno_path))
     data = _cargar(cola)
-    a = next(x for x in data["publicaciones"] if x["carpeta"] == t["carpeta"] and x["hora"] == t["hora"])
+    a = next(x for x in data["publicaciones"] if x["carpeta"] == t["carpeta"])
     carpeta = os.path.join(cola, "salida", a["carpeta"])
     leer = lambda n: open(os.path.join(carpeta, n), encoding="utf-8").read().strip()
     base = f"{url_base.rstrip('/')}/salida/{a['carpeta']}"

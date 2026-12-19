@@ -2,7 +2,7 @@ name: Preparar el día
 
 # Se corre solo cada vez que guardas productos.txt en main (o a mano con "Run workflow").
 # Genera todas las piezas, arma la agenda de publicaciones y la deja en la rama "cola".
-# No publica nada.
+# Al terminar lanza "Publicar turno" para que la primera oferta salga de inmediato.
 on:
   push:
     branches: [main]
@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: cola
@@ -49,3 +50,7 @@ jobs:
         with:
           name: contenido-del-dia
           path: /tmp/cola/salida
+      - name: Lanzar la primera publicación
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run turno.yml --repo "${{ github.repository }}" --ref main

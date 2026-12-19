@@ -1,19 +1,39 @@
 """Uso: python preparar_dia.py productos.txt cola/
 
-Genera el contenido de todos los links (generar.py) y arma la agenda del día (cola/cola.json):
-las mejores ofertas (más descuento primero) se reparten en los horarios del día.
-Los demás productos quedan solo para historias (kit manual).
+Genera el contenido de todos los links (generar.py) y arma la agenda (cola/cola.json):
+se publican TODOS los productos, el de más descuento primero, empezando en cuanto termina
+la preparación y con 30 a 45 minutos entre uno y otro. De 23:00 a 8:00 no se publica:
+lo que no alcance a salir pasa a la mañana siguiente.
 """
+import datetime
 import json
 import os
+import random
 import sys
 
 import generar
 from publicar import preparar_video_ig
 
-# Horarios del día (hora de CDMX) en orden de prioridad: la mejor oferta va en el mejor horario.
-HORARIOS = ["19:00", "13:00", "21:00", "10:00", "16:00"]
-MAXIMO = len(HORARIOS)
+ESPACIO_MIN, ESPACIO_MAX = 30, 45     # minutos entre publicaciones
+NOCHE_INICIO, NOCHE_FIN = 23, 8       # horas sin publicar (CDMX)
+
+
+def siguiente_hora(t):
+    """Si t cae en la noche, lo pasa a las 8:00 (del mismo día o del siguiente)."""
+    if t.hour >= NOCHE_INICIO:
+        t = (t + datetime.timedelta(days=1)).replace(hour=NOCHE_FIN, minute=0)
+    elif t.hour < NOCHE_FIN:
+        t = t.replace(hour=NOCHE_FIN, minute=0)
+    return t
+
+
+def horarios(n, inicio):
+    t = siguiente_hora(inicio.replace(second=0, microsecond=0))
+    salida = []
+    for _ in range(n):
+        salida.append(t)
+        t = siguiente_hora(t + datetime.timedelta(minutes=random.randint(ESPACIO_MIN, ESPACIO_MAX)))
+    return salida
 
 
 def main(lista, cola):
@@ -27,18 +47,13 @@ def main(lista, cola):
         # copia con audio silencioso para Instagram (también queda pública en la rama "cola" como respaldo)
         preparar_video_ig(os.path.join(salida, c, "medidor.mp4"), os.path.join(salida, c, "instagram.mp4"))
     productos.sort(key=lambda x: -x[0])
-    # solo horarios que aún no pasan (si la lista llega tarde, hoy salen menos publicaciones)
-    ahora = generar.ahora_cdmx().strftime("%H:%M")
-    horarios = [h for h in HORARIOS if h > ahora]
-    if not horarios:
-        print("Ya pasaron todos los horarios de hoy: la agenda queda vacía (las piezas sí se generaron).")
+    ahora = generar.ahora_cdmx().replace(tzinfo=None)
     agenda = []
-    for hora, (pct, c, p) in zip(horarios, productos[:MAXIMO]):
-        agenda.append({"hora": hora, "carpeta": c, "link": p["link"], "titulo": p["titulo"],
+    for cuando, (pct, c, p) in zip(horarios(len(productos), ahora), productos):
+        agenda.append({"cuando": cuando.strftime("%Y-%m-%d %H:%M"), "hora": cuando.strftime("%H:%M"),
+                       "carpeta": c, "link": p["link"], "titulo": p["titulo"],
                        "descuento_inicial": pct, "estado": "pendiente", "detalle": ""})
-    agenda.sort(key=lambda a: a["hora"])
-    hoy = generar.ahora_cdmx().strftime("%Y-%m-%d")
-    guardar(cola, {"fecha": hoy, "publicaciones": agenda, "generados": len(carpetas)})
+    guardar(cola, {"fecha": ahora.strftime("%Y-%m-%d"), "publicaciones": agenda, "generados": len(carpetas)})
     print(open(os.path.join(cola, "README.md"), encoding="utf-8").read())
 
 
@@ -47,7 +62,7 @@ def guardar(cola, data):
     with open(os.path.join(cola, "cola.json"), "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
     lineas = [f"# Agenda del {data['fecha']}", "", "| Hora | Producto | Descuento | Estado | Detalle |", "|---|---|---|---|---|"]
-    lineas += [f"| {a['hora']} | {a['titulo']} | -{a['descuento_inicial']}% | {a['estado']} | {a['detalle']} |"
+    lineas += [f"| {a.get('cuando', a['hora'])} | {a['titulo']} | -{a['descuento_inicial']}% | {a['estado']} | {a['detalle']} |"
                for a in data["publicaciones"]]
     lineas += ["", f"Productos generados: {data.get('generados', '?')} (todos sirven para historias: carpeta salida/)."]
     open(os.path.join(cola, "README.md"), "w", encoding="utf-8").write("\n".join(lineas) + "\n")
