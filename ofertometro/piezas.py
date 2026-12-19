@@ -1,17 +1,16 @@
 """Piezas fijas: post de Facebook (1:1), portada del reel (4:5) e historia (9:16)."""
 from PIL import Image, ImageDraw
 
-from .estilo import BLANCO, FONDO, GRIS, HANDLE, dinero, envolver, etiquetas, fuente, pegar_logo
+from .estilo import BLANCO, FONDO, GRIS, dinero, envolver, etiquetas, fuente, pegar_logo
 from .medidor import COLORES, nivel
 from .reel import _medidor
 
 GRIS_CHIP = (42, 44, 49)
 
 
-def _encabezado(img, d, y, tam_logo, y_logo, tam=50):
-    """Usuario arriba a la izquierda y logo redondo en la esquina superior derecha."""
-    d.text((56, y + tam * 0.25), HANDLE, font=fuente("Inter-Regular.otf", tam * 0.6), fill=(184, 187, 194))
-    pegar_logo(img, tam_logo, True, y_logo, 44)
+def _logo(img, tam, y, x=44):
+    """Logo redondo arriba a la izquierda (se pega al final para que quede encima de todo)."""
+    pegar_logo(img, tam, False, y, x)
 
 
 def _tarjeta(img, imagen, caja, radio=32):
@@ -97,8 +96,8 @@ def post_facebook(p, imagen, salida):
     _, etiqueta, color, _ = nivel(pct)
     img = Image.new("RGB", (W, H), FONDO)
     d = ImageDraw.Draw(img)
-    _encabezado(img, d, 30, 84, 14, 46)
     _tarjeta(img, imagen, (56, 108, W - 56, 520))
+    _logo(img, 170, 18, 26)  # más grande en FB; se monta sobre la esquina de la foto
     y = _nombre(d, p["titulo"], 56, 540, W - 112, 100, 40)
     y = _precios(d, p, 56, max(y + 14, 650), 40, 108, 560)
     _chips_en_renglones(d, etiquetas(p), 56, y + 14, 560, 26, 48)
@@ -115,7 +114,7 @@ def portada_reel(p, imagen, salida):
     _, etiqueta, color, _ = nivel(pct)
     img = Image.new("RGB", (W, H), FONDO)
     d = ImageDraw.Draw(img)
-    _encabezado(img, d, 44, 112, 22, 50)
+    _logo(img, 112, 22)
     d.text((W // 2, 190), f"¡BAJÓ {pct}% HOY!", font=fuente("InterDisplay-Black.otf", 96), fill=BLANCO, anchor="mm")
     _tarjeta(img, imagen, (70, 260, W - 70, 760))
     y = _nombre(d, p["titulo"], 70, 785, W - 140, 104, 42)
@@ -134,7 +133,7 @@ def historia(p, imagen, salida):
     img = Image.new("RGB", (W, H), FONDO)
     d = ImageDraw.Draw(img)
     # Arriba ~250 px y abajo ~280 px los tapa la interfaz de Instagram.
-    _encabezado(img, d, 270, 120, 252, 52)
+    _logo(img, 120, 252)
     d.text((W // 2, 420), f"¡BAJÓ {pct}% HOY!", font=fuente("InterDisplay-Black.otf", 100), fill=BLANCO, anchor="mm")
     _tarjeta(img, imagen, (70, 500, W - 70, 1020))
     y = _nombre(d, p["titulo"], 70, 1045, W - 140, 104, 42)
