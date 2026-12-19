@@ -45,8 +45,10 @@ def publicar_foto_facebook(ruta_imagen, texto):
     return _revisar(r)["post_id"]
 
 
-def publicar_reel_instagram(ruta_video, texto, espera_max=300):
-    """Sube un video como Reel de Instagram (subida directa, sin URL pública)."""
+def publicar_reel_instagram(ruta_video, texto, espera_max=300, ensayo=False):
+    """Sube un video como Reel de Instagram (subida directa, sin URL pública).
+
+    Con ensayo=True hace todo (crear, subir y procesar) menos publicar: no aparece nada en Instagram."""
     tk = _token()
     cont = _revisar(requests.post(f"{GRAPH}/{IG_USER_ID}/media", data={
         "media_type": "REELS", "upload_type": "resumable", "caption": texto,
@@ -68,6 +70,8 @@ def publicar_reel_instagram(ruta_video, texto, espera_max=300):
         if time.time() - inicio > espera_max:
             raise RuntimeError("Instagram tardó demasiado en procesar el video")
         time.sleep(10)
+    if ensayo:
+        return f"ENSAYO OK (procesado, sin publicar): contenedor {cont['id']}"
     pub = _revisar(requests.post(f"{GRAPH}/{IG_USER_ID}/media_publish",
                                  data={"creation_id": cont["id"], "access_token": tk}))
     return pub["id"]

@@ -10,10 +10,10 @@ on:
       donde:
         description: "Dónde publicar"
         type: choice
-        options: [ambos, facebook, instagram]
-        default: ambos
+        options: [ensayo-instagram, ambos, facebook, instagram]
+        default: ensayo-instagram
       confirmar:
-        description: "Escribe PUBLICAR para confirmar que quieres publicarlo"
+        description: "Escribe PUBLICAR para confirmar (también se pide en el ensayo)"
         required: true
 
 jobs:
