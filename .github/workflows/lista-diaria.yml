@@ -4,8 +4,8 @@ name: Lista diaria de más vendidos
 # No publica nada en redes.
 on:
   workflow_dispatch:
-  # schedule:             # apagado: Pirru filtra "más vendidos" directo en el hub de afiliados
-  #   - cron: "0 12 * * *"  # 6:00 am hora de CDMX
+  schedule:
+    - cron: "0 12 * * *"   # 6:00 am hora de CDMX
 
 permissions:
   contents: write
