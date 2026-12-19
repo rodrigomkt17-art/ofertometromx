@@ -73,6 +73,9 @@ def generar_reel(p, imagen, salida, numero=1):
     f_cta = fuente("Inter-Bold.otf", 40)
     nombre = recortar(d, p["titulo"], f_nombre, 952)
     antes = "Antes " + dinero(p["precio_antes"]) if p.get("precio_antes") else ""
+    t_precio = 116   # se achica si el precio es largo, para no encimarse con el medidor
+    while t_precio > 60 and d.textlength(dinero(p["precio"]), font=fuente("InterDisplay-Black.otf", t_precio)) > 500:
+        t_precio -= 4
 
     ff = subprocess.Popen(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
@@ -104,7 +107,7 @@ def generar_reel(p, imagen, salida, numero=1):
                 d.line((x0, 1062, x0 + (x1 - x0) * sl, 1056), fill=COLORES[3], width=7)
         k = _back(prog(2.0, 2.4))
         if k > 0.001:
-            d.text((64, 1290), dinero(p["precio"]), font=fuente("InterDisplay-Black.otf", 116 * k), fill=BLANCO, anchor="lm")
+            d.text((64, 1290), dinero(p["precio"]), font=fuente("InterDisplay-Black.otf", t_precio * k), fill=BLANCO, anchor="lm")
         if t >= 2.4:
             k = _ease(prog(2.6, 4.8))
             wob = 6 * math.sin((t - 4.8) * 30) * math.exp(-(t - 4.8) * 5) if 4.8 < t < 5.6 else 0

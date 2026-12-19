@@ -19,7 +19,8 @@ def nivel(pct):
             i = n
     desde, hasta, etiqueta, _ = NIVELES[i]
     dentro = max(0.0, min(1.0, (pct - desde) / (hasta - desde)))
-    return i, etiqueta, COLORES[i], (i + dentro) / 4
+    # La aguja siempre cae dentro de la franja de su color (nunca justo en la orilla entre dos colores).
+    return i, etiqueta, COLORES[i], (i + 0.25 + 0.5 * dentro) / 4
 
 
 def nombre(pct):
