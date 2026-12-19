@@ -50,6 +50,10 @@ jobs:
         with:
           name: contenido-del-dia
           path: /tmp/cola/salida
+      - uses: actions/upload-artifact@v4
+        with:
+          name: historias-del-dia
+          path: /tmp/cola/historias
       - name: Lanzar la primera publicación
         env:
           GH_TOKEN: ${{ github.token }}

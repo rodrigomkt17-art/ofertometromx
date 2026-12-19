@@ -9,6 +9,7 @@ import datetime
 import json
 import os
 import random
+import shutil
 import sys
 
 import generar
@@ -54,7 +55,29 @@ def main(lista, cola):
                        "carpeta": c, "link": p["link"], "titulo": p["titulo"],
                        "descuento_inicial": pct, "estado": "pendiente", "detalle": ""})
     guardar(cola, {"fecha": ahora.strftime("%Y-%m-%d"), "publicaciones": agenda, "generados": len(carpetas)})
+    kit_historias(cola, agenda)
     print(open(os.path.join(cola, "README.md"), encoding="utf-8").read())
+
+
+def kit_historias(cola, agenda):
+    """Carpeta historias/ con las imágenes numeradas en el orden de publicación y una página con
+    cada historia y su link (se ve en el celular desde GitHub: mantén presionada la imagen para guardarla)."""
+    from ofertometro.copys import EMOJI
+    from ofertometro.medidor import nombre
+    destino = os.path.join(cola, "historias")
+    os.makedirs(destino, exist_ok=True)
+    lineas_txt, lineas_md = [], ["# Historias del día", "",
+                                 "Súbelas todas juntas al arrancar el día, en este orden. "
+                                 "En cada una pon el sticker de link en el espacio de abajo.", ""]
+    for i, a in enumerate(agenda, 1):
+        img = f"{i:02d}.jpg"
+        shutil.copy(os.path.join(cola, "salida", a["carpeta"], "historia.jpg"), os.path.join(destino, img))
+        niv = nombre(a["descuento_inicial"])
+        lineas_txt += [f"{i:02d}. {a['titulo']} (-{a['descuento_inicial']}%)", a["link"], ""]
+        lineas_md += [f"## {i:02d} · -{a['descuento_inicial']}% · {EMOJI[niv]} {niv}", a["titulo"], "",
+                      "Link para el sticker:", "", "```", a["link"], "```", "", f"![historia {i:02d}]({img})", ""]
+    open(os.path.join(destino, "links.txt"), "w", encoding="utf-8").write("\n".join(lineas_txt))
+    open(os.path.join(destino, "README.md"), "w", encoding="utf-8").write("\n".join(lineas_md))
 
 
 def guardar(cola, data):
@@ -64,7 +87,7 @@ def guardar(cola, data):
     lineas = [f"# Agenda del {data['fecha']}", "", "| Hora | Producto | Descuento | Estado | Detalle |", "|---|---|---|---|---|"]
     lineas += [f"| {a.get('cuando', a['hora'])} | {a['titulo']} | -{a['descuento_inicial']}% | {a['estado']} | {a['detalle']} |"
                for a in data["publicaciones"]]
-    lineas += ["", f"Productos generados: {data.get('generados', '?')} (todos sirven para historias: carpeta salida/)."]
+    lineas += ["", f"Productos generados: {data.get('generados', '?')}. Historias del día: carpeta historias/ (imágenes numeradas + links)."]
     open(os.path.join(cola, "README.md"), "w", encoding="utf-8").write("\n".join(lineas) + "\n")
 
 if __name__ == "__main__":
