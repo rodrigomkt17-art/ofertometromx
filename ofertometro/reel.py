@@ -60,8 +60,7 @@ def generar_reel(p, imagen, salida, numero=1, segundos=SEG, rapidez=1.0, encabez
     base = Image.new("RGB", (W, H), FONDO)
     d = ImageDraw.Draw(base)
     if encabezado:
-        d.text((64, 84), HANDLE, font=fuente("Inter-Regular.otf", 32), fill=(184, 187, 194))
-        pegar_logo(base, 130, True, 36, 50)
+        pegar_logo(base, 130, False, 32, 50)  # logo arriba a la izquierda, sin @
 
     tarjeta = Image.new("RGBA", (952, 620), (0, 0, 0, 0))
     ImageDraw.Draw(tarjeta).rounded_rectangle((0, 0, 951, 619), 36, fill=BLANCO)
