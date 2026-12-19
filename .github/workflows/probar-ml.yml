@@ -1,0 +1,25 @@
+name: Probar Mercado Libre
+
+# Solo CONSULTA la API de Mercado Libre (más vendidos y precios). No publica nada.
+on:
+  workflow_dispatch:
+
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Consultar más vendidos
+        env:
+          ML_CLIENT_SECRET: ${{ secrets.ML_CLIENT_SECRET }}
+        run: python probar_ml.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prueba-mercadolibre
+          path: ml_prueba.json
+          if-no-files-found: ignore
