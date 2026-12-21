@@ -34,7 +34,7 @@ jobs:
         run: |
           FUENTES=$(dirname "$(fc-list | grep -m1 'InterDisplay-Black' | cut -d: -f1)")
           mkdir -p /tmp/cola
-          OFERTOMETRO_FUENTES="$FUENTES/" python preparar_dia.py productos.txt /tmp/cola
+          POSTS_POR_DIA="${{ vars.POSTS_POR_DIA }}" OFERTOMETRO_FUENTES="$FUENTES/" python preparar_dia.py productos.txt /tmp/cola
           cat /tmp/cola/README.md >> "$GITHUB_STEP_SUMMARY"
       - name: Guardar en la rama "cola"
         env:

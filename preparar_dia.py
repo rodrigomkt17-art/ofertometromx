@@ -1,7 +1,7 @@
 """Uso: python preparar_dia.py productos.txt cola/
 
 Genera el contenido de todos los links (generar.py) y arma la agenda (cola/cola.json):
-se publican TODOS los productos, el de más descuento primero, empezando en cuanto termina
+se publican los POSTS_POR_DIA con más descuento (5 por defecto), empezando en cuanto termina
 la preparación y con 30 a 45 minutos entre uno y otro. De 20:00 a 8:00 no se publica:
 lo que no alcance a salir pasa a la mañana siguiente.
 """
@@ -16,6 +16,9 @@ import generar
 from publicar import preparar_video_ig
 
 ESPACIO_MIN, ESPACIO_MAX = 30, 45     # minutos entre publicaciones
+# Máximo de posts (FB + reel IG) por día: variable del repo POSTS_POR_DIA (5 si no existe).
+# Los demás productos de la lista solo van a historias.
+POSTS_POR_DIA = int(os.environ.get("POSTS_POR_DIA") or 5)
 NOCHE_INICIO, NOCHE_FIN = 20, 8       # horas sin publicar (CDMX): de 8 pm a 8 am
 
 
@@ -50,17 +53,18 @@ def main(lista, cola):
     productos.sort(key=lambda x: -x[0])
     ahora = generar.ahora_cdmx().replace(tzinfo=None)
     agenda = []
-    for cuando, (pct, c, p) in zip(horarios(len(productos), ahora), productos):
+    for cuando, (pct, c, p) in zip(horarios(min(len(productos), POSTS_POR_DIA), ahora), productos):
         agenda.append({"cuando": cuando.strftime("%Y-%m-%d %H:%M"), "hora": cuando.strftime("%H:%M"),
                        "carpeta": c, "link": p["link"], "titulo": p["titulo"],
                        "descuento_inicial": pct, "estado": "pendiente", "detalle": ""})
     guardar(cola, {"fecha": ahora.strftime("%Y-%m-%d"), "publicaciones": agenda, "generados": len(carpetas)})
-    kit_historias(cola, agenda)
+    kit_historias(cola, [{"carpeta": c, "link": p["link"], "titulo": p["titulo"], "descuento_inicial": pct}
+                         for pct, c, p in productos])
     print(open(os.path.join(cola, "README.md"), encoding="utf-8").read())
 
 
 def kit_historias(cola, agenda):
-    """Carpeta historias/ con las imágenes numeradas en el orden de publicación y una página con
+    """Carpeta historias/ con TODOS los productos (mayor descuento primero; los primeros son los que salen en posts) y una página con
     cada historia y su link (se ve en el celular desde GitHub: mantén presionada la imagen para guardarla)."""
     from ofertometro.copys import EMOJI
     from ofertometro.medidor import nombre
@@ -87,7 +91,7 @@ def guardar(cola, data):
     lineas = [f"# Agenda del {data['fecha']}", "", "| Hora | Producto | Descuento | Estado | Detalle |", "|---|---|---|---|---|"]
     lineas += [f"| {a.get('cuando', a['hora'])} | {a['titulo']} | -{a['descuento_inicial']}% | {a['estado']} | {a['detalle']} |"
                for a in data["publicaciones"]]
-    lineas += ["", f"Productos generados: {data.get('generados', '?')}. Historias del día: carpeta historias/ (imágenes numeradas + links)."]
+    lineas += ["", f"Productos generados: {data.get('generados', '?')} · en posts: {len(data['publicaciones'])}. Historias del día: carpeta historias/ (imágenes numeradas + links)."]
     open(os.path.join(cola, "README.md"), "w", encoding="utf-8").write("\n".join(lineas) + "\n")
 
 if __name__ == "__main__":
