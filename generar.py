@@ -42,7 +42,7 @@ def generar_producto(p, carpeta, numero, fecha, foto=None):
         crudo = descargar_imagen(p["imagen"], os.path.join(carpeta, "foto_original"))
         Image.open(crudo).convert("RGB").save(foto)
         os.remove(crudo)
-    generar_reel(p, foto, os.path.join(carpeta, "medidor.mp4"), numero)
+    generar_reel(p, foto, os.path.join(carpeta, "medidor.mp4"), numero, cierre_logo=2)
     portada_reel(p, foto, os.path.join(carpeta, "portada.jpg"))
     post_facebook(p, foto, os.path.join(carpeta, "facebook.jpg"))
     historia(p, foto, os.path.join(carpeta, "historia.jpg"))
