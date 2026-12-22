@@ -22,7 +22,7 @@ def _cuerpo(p, numero, fecha):
 
 def copy_instagram(p, numero, fecha):
     l = _cuerpo(p, numero, fecha)
-    l += ["", "🔗 Link en historias y en la bio", "", AVISO, "", HASHTAGS, "", f"Precio revisado el {fecha}."]
+    l += ["", "🔗 Link en historias", "", AVISO, "", HASHTAGS, "", f"Precio revisado el {fecha}."]
     return "\n".join(l)
 
 
