@@ -2,7 +2,7 @@
 
 Genera el contenido de todos los links (generar.py) y arma la agenda (cola/cola.json):
 se publican los POSTS_POR_DIA con más descuento (5 por defecto), empezando en cuanto termina
-la preparación y con 30 a 45 minutos entre uno y otro. De 20:00 a 8:00 no se publica:
+la preparación y con 30 a 45 minutos entre uno y otro. De 20:00 a 9:30 no se publica:
 lo que no alcance a salir pasa a la mañana siguiente.
 """
 import datetime
@@ -19,15 +19,17 @@ ESPACIO_MIN, ESPACIO_MAX = 30, 45     # minutos entre publicaciones
 # Máximo de posts (FB + reel IG) por día: variable del repo POSTS_POR_DIA (5 si no existe).
 # Los demás productos de la lista solo van a historias.
 POSTS_POR_DIA = int(os.environ.get("POSTS_POR_DIA") or 5)
-NOCHE_INICIO, NOCHE_FIN = 20, 8       # horas sin publicar (CDMX): de 8 pm a 8 am
+NOCHE_INICIO = 20                      # después de las 8 pm no se publica (CDMX)
+INICIO_H, INICIO_M = 9, 30             # la primera del día sale a las 9:30 (tiempo para subir historias)
 
 
 def siguiente_hora(t):
-    """Si t cae en la noche, lo pasa a las 8:00 (del mismo día o del siguiente)."""
+    """Si t cae en la noche, lo pasa a las 9:30 (del mismo día o del siguiente)."""
+    inicio = t.replace(hour=INICIO_H, minute=INICIO_M)
     if t.hour >= NOCHE_INICIO:
-        t = (t + datetime.timedelta(days=1)).replace(hour=NOCHE_FIN, minute=0)
-    elif t.hour < NOCHE_FIN:
-        t = t.replace(hour=NOCHE_FIN, minute=0)
+        t = (t + datetime.timedelta(days=1)).replace(hour=INICIO_H, minute=INICIO_M)
+    elif t < inicio:
+        t = inicio
     return t
 
 
