@@ -6,6 +6,7 @@
 La carpeta es la que crea generar.py (medidor.mp4, facebook.txt, instagram.txt).
 """
 import os
+import random
 import subprocess
 import sys
 
@@ -19,10 +20,23 @@ def imagen_fija(video, salida):
     return salida
 
 
+MUSICA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ofertometro", "recursos", "musica")
+
+
 def preparar_video_ig(video, salida):
-    """Copia del video con pista de audio silenciosa (AAC 48 kHz), formato que Instagram pide para Reels."""
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", video,
-                    "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
+    """Copia del video para Instagram con una canción libre de derechos al azar (ofertometro/recursos/musica/),
+    con salida suave al final. Si no hay canciones, lleva audio silencioso (Instagram pide pista de audio)."""
+    canciones = sorted(f for f in os.listdir(MUSICA) if f.endswith(".mp3")) if os.path.isdir(MUSICA) else []
+    if canciones:
+        dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", video],
+                                   capture_output=True, text=True).stdout.strip() or 8)
+        audio = ["-i", os.path.join(MUSICA, random.choice(canciones))]
+        filtro = ["-filter_complex", f"[1:a]volume=0.8,afade=t=out:st={max(0, dur - 0.8):.2f}:d=0.8,"
+                                     f"aresample=48000,apad[a]", "-map", "0:v", "-map", "[a]"]
+    else:
+        audio = ["-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000"]
+        filtro = ["-map", "0:v", "-map", "1:a"]
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", video, *audio, *filtro,
                     "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-shortest",
                     "-movflags", "+faststart", salida], check=True)
     return salida
