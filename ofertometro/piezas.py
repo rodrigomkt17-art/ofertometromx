@@ -126,22 +126,23 @@ def portada_reel(p, imagen, salida):
 
 
 def historia(p, imagen, salida):
-    """Historia 1080x1920 con espacio libre para el sticker de link (lo pone Pirru a mano)."""
+    """Historia 1080x1920. El espacio para el sticker de link queda a media pantalla (y 1420-1580),
+    lejos de la zona de eliminar de Instagram (abajo al centro)."""
     W, H = 1080, 1920
     pct = p["descuento"]
     _, etiqueta, color, _ = nivel(pct)
     img = Image.new("RGB", (W, H), FONDO)
     d = ImageDraw.Draw(img)
-    # Arriba ~250 px y abajo ~280 px los tapa la interfaz de Instagram.
-    _logo(img, 120, 252)
-    d.text((W // 2, 420), f"¡BAJÓ {pct}% HOY!", font=fuente("InterDisplay-Black.otf", 100), fill=BLANCO, anchor="mm")
-    _tarjeta(img, imagen, (70, 500, W - 70, 1020))
-    y = _nombre(d, p["titulo"], 70, 1045, W - 140, 104, 42)
-    y = _precios(d, p, 70, max(y + 16, 1165), 42, 116, 560)
-    _chips_en_renglones(d, etiquetas(p), 70, y + 16, 560, 26, 48)
-    _medidor_fijo(img, d, pct, (830, 1330), 160, 40, 70)
-    _banda(d, 70, 1500, W - 70, 1600, color, etiqueta, 62)
-    # Debajo queda libre (~1680-1780) para el sticker de link.
-    d.text((W // 2, 1650), "Toca el link para comprar ↓", font=fuente("Inter-Bold.otf", 38), fill=BLANCO, anchor="mm")
+    # Arriba ~250 px los tapa la interfaz de Instagram.
+    _logo(img, 110, 240)
+    d.text((W // 2, 395), f"¡BAJÓ {pct}% HOY!", font=fuente("InterDisplay-Black.otf", 96), fill=BLANCO, anchor="mm")
+    _tarjeta(img, imagen, (110, 460, W - 110, 840))
+    y = _nombre(d, p["titulo"], 70, 860, W - 140, 96, 38)
+    y = _precios(d, p, 70, max(y + 12, 960), 38, 104, 560)
+    _chips_en_renglones(d, etiquetas(p), 70, y + 12, 560, 24, 44)
+    _medidor_fijo(img, d, pct, (830, 1090), 140, 36, 62)
+    _banda(d, 70, 1215, W - 70, 1300, color, etiqueta, 56)
+    d.text((W // 2, 1365), "Toca el link para comprar ↓", font=fuente("Inter-Bold.otf", 38), fill=BLANCO, anchor="mm")
+    # Libre de 1420 a 1580 para el sticker de link; de ahí para abajo, vacío.
     img.save(salida, quality=92)
     return salida
