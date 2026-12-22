@@ -139,10 +139,12 @@ def historia(p, imagen, salida):
     _tarjeta(img, imagen, (110, 460, W - 110, 840))
     y = _nombre(d, p["titulo"], 70, 860, W - 140, 96, 38)
     y = _precios(d, p, 70, max(y + 12, 960), 38, 104, 560)
-    _chips_en_renglones(d, etiquetas(p), 70, y + 12, 560, 24, 44)
+    y = _chips_en_renglones(d, etiquetas(p), 70, y + 12, 560, 24, 44)
     _medidor_fijo(img, d, pct, (830, 1090), 140, 36, 62)
-    _banda(d, 70, 1215, W - 70, 1300, color, etiqueta, 56)
-    d.text((W // 2, 1365), "Toca el link para comprar ↓", font=fuente("Inter-Bold.otf", 38), fill=BLANCO, anchor="mm")
-    # Libre de 1420 a 1580 para el sticker de link; de ahí para abajo, vacío.
+    # La banda va debajo de lo que termine más abajo (chips o el % del medidor), sin encimarse.
+    yb = max(y, 1090 + 140 * 0.62 + 36) + 30
+    _banda(d, 70, yb, W - 70, yb + 85, color, etiqueta, 56)
+    d.text((W // 2, yb + 150), "Toca el link para comprar ↓", font=fuente("Inter-Bold.otf", 38), fill=BLANCO, anchor="mm")
+    # Debajo queda libre (~160 px) para el sticker de link, a media pantalla y lejos de "eliminar".
     img.save(salida, quality=92)
     return salida
