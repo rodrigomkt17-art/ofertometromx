@@ -10,6 +10,7 @@ En modo ensayo no se publica nada: Instagram sube y procesa el reel sin publicar
 """
 import json
 import os
+import shutil
 import sys
 
 import generar
@@ -22,6 +23,15 @@ from publicar import preparar_video_ig
 
 def _cargar(cola):
     return json.load(open(os.path.join(cola, "cola.json"), encoding="utf-8"))
+
+
+def _actualizar_historia(cola, carpeta):
+    """Si el precio cambió, la imagen de la historia (carpeta historias/) también se rehace."""
+    mapa_path = os.path.join(cola, "historias", "mapa.json")
+    if os.path.exists(mapa_path):
+        img = json.load(open(mapa_path)).get(carpeta)
+        if img:
+            shutil.copy(os.path.join(cola, "salida", carpeta, "historia.jpg"), os.path.join(cola, "historias", img))
 
 
 def preparar(cola, forzar=False):
@@ -58,6 +68,7 @@ def preparar(cola, forzar=False):
         print(f"El precio cambió: ${viejo['precio']} -{viejo['descuento']}% -> ${p['precio']} -{p['descuento']}%. Rehago las piezas.")
         generar.generar_producto(p, carpeta, numero, fecha)
         preparar_video_ig(os.path.join(carpeta, "medidor.mp4"), os.path.join(carpeta, "instagram.mp4"))
+        _actualizar_historia(cola, a["carpeta"])
         a["detalle"] = f"precio actualizado: ${p['precio']:,.0f} (-{p['descuento']}%)"
     else:
         generar.escribir_textos(p, carpeta, numero, fecha)   # solo cambia la hora de "Precio revisado"

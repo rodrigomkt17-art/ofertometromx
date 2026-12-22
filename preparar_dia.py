@@ -70,16 +70,19 @@ def kit_historias(cola, agenda):
     from ofertometro.medidor import nombre
     destino = os.path.join(cola, "historias")
     os.makedirs(destino, exist_ok=True)
+    mapa = {}
     lineas_txt, lineas_md = [], ["# Historias del día", "",
                                  "Súbelas todas juntas al arrancar el día, en este orden. "
                                  "En cada una pon el sticker de link en el espacio de abajo.", ""]
     for i, a in enumerate(agenda, 1):
         img = f"{i:02d}.jpg"
         shutil.copy(os.path.join(cola, "salida", a["carpeta"], "historia.jpg"), os.path.join(destino, img))
+        mapa[a["carpeta"]] = img
         niv = nombre(a["descuento_inicial"])
         lineas_txt += [f"{i:02d}. {a['titulo']} (-{a['descuento_inicial']}%)", a["link"], ""]
         lineas_md += [f"## {i:02d} · -{a['descuento_inicial']}% · {EMOJI[niv]} {niv}", a["titulo"], "",
                       "Link para el sticker:", "", "```", a["link"], "```", "", f"![historia {i:02d}]({img})", ""]
+    json.dump(mapa, open(os.path.join(destino, "mapa.json"), "w"))
     open(os.path.join(destino, "links.txt"), "w", encoding="utf-8").write("\n".join(lineas_txt))
     open(os.path.join(destino, "README.md"), "w", encoding="utf-8").write("\n".join(lineas_md))
 
