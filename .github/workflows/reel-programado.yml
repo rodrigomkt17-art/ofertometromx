@@ -1,0 +1,63 @@
+name: Reel con modelo programado
+
+# Publica solo los reels con modelo que tengan reels/<nombre>/programado.txt (formato "AAAA-MM-DD HH:MM", hora CDMX)
+# cuando ya llegó su hora. Se intenta UNA sola vez: el resultado queda en reels/<nombre>/publicado.txt
+# (si falla, se revisa y se vuelve a lanzar a mano con "Publicar reel con modelo").
+# Respeta MODO_PUBLICACION: si no es "real", solo hace ensayo.
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reels
+  cancel-in-progress: false
+
+jobs:
+  reel:
+    runs-on: ubuntu-latest
+    env:
+      MODO: ${{ vars.MODO_PUBLICACION == 'real' && 'ambos' || 'ensayo' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: ¿Hay reel programado para ahora?
+        id: toca
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import datetime, glob, os
+          ahora = (datetime.datetime.utcnow() - datetime.timedelta(hours=6)).strftime("%Y-%m-%d %H:%M")
+          for f in sorted(glob.glob("reels/*/programado.txt")):
+              c = os.path.dirname(f)
+              if os.path.exists(os.path.join(c, "publicado.txt")):
+                  continue
+              if open(f).read().strip() <= ahora:
+                  print("carpeta=" + c)
+                  break
+          PY
+          cat "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        if: steps.toca.outputs.carpeta != ''
+        with:
+          python-version: "3.12"
+      - name: Publicar
+        if: steps.toca.outputs.carpeta != ''
+        env:
+          META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+          CARPETA: ${{ steps.toca.outputs.carpeta }}
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-inter > /dev/null
+          pip install -q -r requirements.txt
+          echo "Modo: $MODO"
+          set +e
+          python publicar_reel_modelo.py "$CARPETA" "$MODO" "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}" 2>&1 | tee /tmp/resultado.txt
+          ESTADO=${PIPESTATUS[0]}
+          { echo "Corrida: $(date -u -d '-6 hours' '+%Y-%m-%d %H:%M') CDMX · modo $MODO · salida $ESTADO"; tail -n 6 /tmp/resultado.txt; } > "$CARPETA/publicado.txt"
+          git config user.name "ofertometro-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add "$CARPETA/publicado.txt" && git commit -qm "Reel programado: resultado de $CARPETA"
+          for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
+          cat "$CARPETA/publicado.txt" >> "$GITHUB_STEP_SUMMARY"
+          exit $ESTADO
