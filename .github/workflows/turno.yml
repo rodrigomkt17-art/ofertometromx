@@ -7,10 +7,7 @@ name: Publicar turno
 #   (Settings > Secrets and variables > Actions > Variables).
 #   Si no existe o dice cualquier cosa distinta de "real", corre en ENSAYO: no publica nada.
 on:
-  schedule:
-    # Revisa cada 5 minutos si ya toca la siguiente publicación de la agenda
-    # (la agenda las separa 30-45 min). GitHub a veces se retrasa unos minutos.
-    - cron: "*/5 * * * *"
+  # Respaldo manual: la publicación normal la hace "Jornada de publicaciones" (espera la hora exacta).
   workflow_dispatch:
     inputs:
       forzar:

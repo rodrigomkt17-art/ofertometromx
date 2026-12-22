@@ -1,0 +1,80 @@
+name: Jornada de publicaciones
+
+# Un solo job que se queda esperando y publica cada cosa a su hora exacta
+# (los cron de GitHub se retrasan hasta 40-50 min, por eso no dependemos de ellos para la hora).
+# Publica las ofertas de la agenda (rama "cola") y los reels con modelo programados (reels/<nombre>/programado.txt).
+# Arranca: a las 7:30 am CDMX (cron, aunque llegue tarde) y al terminar "Preparar el día".
+# Si lo siguiente está a más de ~5.5 h, termina y lo retoma la siguiente corrida.
+# MODO_PUBLICACION = real -> publica; cualquier otra cosa -> ensayo.
+on:
+  schedule:
+    - cron: "30 13 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: jornada
+  cancel-in-progress: false
+
+jobs:
+  jornada:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    env:
+      MODO: ${{ vars.MODO_PUBLICACION == 'real' && 'real' || 'ensayo' }}
+      MODO_REEL: ${{ vars.MODO_PUBLICACION == 'real' && 'ambos' || 'ensayo' }}
+      META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-inter > /dev/null
+          pip install -q -r requirements.txt
+      - name: Esperar y publicar todo el día
+        run: |
+          set +e
+          git config user.name "ofertometro-bot"
+          git config user.email "actions@users.noreply.github.com"
+          REPO="https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git"
+          FUENTES=$(dirname "$(fc-list | grep -m1 'InterDisplay-Black' | cut -d: -f1)")/
+          INICIO=$(date +%s)
+          while true; do
+            git pull -q --rebase origin main
+            git worktree remove --force /tmp/cola 2>/dev/null
+            if git fetch -q origin +cola:refs/remotes/origin/cola; then git worktree add -q /tmp/cola origin/cola; else mkdir -p /tmp/cola; fi
+            SIG=$(python jornada.py siguiente /tmp/cola)
+            echo "$(date -u -d '-6 hours' '+%H:%M') CDMX · siguiente: $SIG"
+            [ "$SIG" = "FIN" ] && { echo "No queda nada pendiente."; break; }
+            read SEG TIPO REF <<< "$SIG"
+            RESTA=$(( 340*60 - ($(date +%s) - INICIO) ))
+            if [ "$SEG" -gt 0 ]; then
+              if [ "$SEG" -gt "$RESTA" ]; then echo "Lo siguiente está muy lejos; lo retoma la siguiente corrida."; break; fi
+              sleep "$SEG"; continue
+            fi
+            if [ "$TIPO" = "turno" ]; then
+              OFERTOMETRO_FUENTES="$FUENTES" python turno.py preparar /tmp/cola
+              (cd /tmp/cola && git add -A && git commit -qm "Turno: revisión de precio"; git push -q "$REPO" HEAD:cola)
+              if [ -f /tmp/cola/turno.json ]; then
+                SHA=$(git -C /tmp/cola rev-parse HEAD)
+                python turno.py publicar /tmp/cola "$MODO" "https://raw.githubusercontent.com/${{ github.repository }}/$SHA"
+                (cd /tmp/cola && git add -A && git commit -qm "Turno: resultado"; git push -q "$REPO" HEAD:cola)
+                cat /tmp/cola/README.md >> "$GITHUB_STEP_SUMMARY"
+              fi
+            else
+              SHA=$(git rev-parse HEAD)
+              python publicar_reel_modelo.py "$REF" "$MODO_REEL" "https://raw.githubusercontent.com/${{ github.repository }}/$SHA" 2>&1 | tee /tmp/resultado.txt
+              ESTADO=${PIPESTATUS[0]}
+              { echo "Corrida: $(date -u -d '-6 hours' '+%Y-%m-%d %H:%M') CDMX · modo $MODO_REEL · salida $ESTADO"; tail -n 6 /tmp/resultado.txt; } > "$REF/publicado.txt"
+              git add "$REF/publicado.txt" && git commit -qm "Reel programado: resultado de $REF"
+              for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
+              cat "$REF/publicado.txt" >> "$GITHUB_STEP_SUMMARY"
+            fi
+            sleep 20
+          done

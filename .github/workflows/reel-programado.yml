@@ -5,8 +5,7 @@ name: Reel con modelo programado
 # (si falla, se revisa y se vuelve a lanzar a mano con "Publicar reel con modelo").
 # Respeta MODO_PUBLICACION: si no es "real", solo hace ensayo.
 on:
-  schedule:
-    - cron: "7,22,37,52 * * * *"
+  # Respaldo manual: los reels programados los publica "Jornada de publicaciones" a su hora exacta.
   workflow_dispatch:
 
 permissions:
