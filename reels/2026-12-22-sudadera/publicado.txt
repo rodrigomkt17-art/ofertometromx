@@ -1,0 +1,7 @@
+Corrida: 2026-12-22 13:01 CDMX · modo ambos · salida 0
+
+Video: 16541 KB · portada: https://raw.githubusercontent.com/rodrigomkt17-art/ofertometromx/9002f23aa775563b7d52f19b339a0128585ca4a3/reels/2026-12-22-sudadera/portada.jpg
+Instagram: subida directa con portada falló: rupload 400: {"debug_info":{"retriable":false,"type":"ProcessingFailedError","message":"Request processing failed"}}
+Instagram: URL pública con portada -> contenedor creado, procesando…
+Instagram: 18140322352672689
+Facebook: 1073816075736913
