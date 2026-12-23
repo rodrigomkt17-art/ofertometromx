@@ -53,7 +53,9 @@ def main(lista, salida):
     os.makedirs(salida, exist_ok=True)
     fecha = ahora_cdmx().strftime("%d/%m/%Y %H:%M")
     links = [l.strip() for l in open(lista, encoding="utf-8") if l.strip() and not l.startswith("#")]
+    links = list(dict.fromkeys(links))   # sin links repetidos
     numero = 0
+    vistos = set()                       # ni el mismo producto con dos links distintos
     for link in links:
         try:
             p = obtener_producto(link)
@@ -63,6 +65,10 @@ def main(lista, salida):
         if not p["precio"] or p["descuento"] < DESCUENTO_MINIMO:
             print(f"Se omite (sin descuento suficiente): {p['titulo'] or link}")
             continue
+        if p["titulo"] in vistos:
+            print(f"Se omite (repetido): {p['titulo']}")
+            continue
+        vistos.add(p["titulo"])
         numero += 1
         try:
             generar_producto(p, os.path.join(salida, f"{numero:02d}"), numero, fecha)
