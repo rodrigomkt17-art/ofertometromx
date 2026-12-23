@@ -16,6 +16,7 @@ from ofertometro.copys import copy_facebook, copy_instagram, kit_historia
 from ofertometro.medidor import DESCUENTO_MINIMO
 from ofertometro.mercadolibre import descargar_imagen, obtener_producto
 from ofertometro.piezas import historia, portada_reel, post_facebook
+from ofertometro.nombres import gancho_precio
 from ofertometro.reel import generar_reel
 
 
@@ -42,7 +43,7 @@ def generar_producto(p, carpeta, numero, fecha, foto=None):
         crudo = descargar_imagen(p["imagen"], os.path.join(carpeta, "foto_original"))
         Image.open(crudo).convert("RGB").save(foto)
         os.remove(crudo)
-    generar_reel(p, foto, os.path.join(carpeta, "medidor.mp4"), numero, cierre_logo=2)
+    generar_reel(p, foto, os.path.join(carpeta, "medidor.mp4"), numero, cierre_logo=2, gancho=gancho_precio(p))
     portada_reel(p, foto, os.path.join(carpeta, "portada.jpg"))
     post_facebook(p, foto, os.path.join(carpeta, "facebook.jpg"))
     historia(p, foto, os.path.join(carpeta, "historia.jpg"))

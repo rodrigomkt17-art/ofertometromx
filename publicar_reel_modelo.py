@@ -5,6 +5,7 @@ MODO: ensayo | ambos | instagram | facebook.  En ensayo no se publica nada.
 URL_BASE: URL pública de la raíz del repo (para la portada y el respaldo del video en Instagram).
 Antes de publicar revisa el precio; si ya no tiene descuento suficiente, no publica.
 """
+import json
 import os
 import sys
 
@@ -20,6 +21,12 @@ def main(carpeta, modo, url_base):
     p = obtener_producto(link)
     if not p["precio"] or p["descuento"] < DESCUENTO_MINIMO:
         sys.exit(f"No se publica: el producto ya no tiene descuento suficiente ({p['descuento']}%).")
+    # Reel sin voz: el precio va escrito en el video. Si subió, ya no se publica (si bajó, el copy lleva el nuevo).
+    datos = os.path.join(carpeta, "datos.json")
+    if os.path.exists(datos):
+        en_video = json.load(open(datos, encoding="utf-8"))["precio"]
+        if p["precio"] > en_video:
+            sys.exit(f"No se publica: el video dice ${en_video:,.2f} y hoy cuesta ${p['precio']:,.2f}. Hay que rearmarlo.")
     fecha = generar.ahora_cdmx().strftime("%d/%m/%Y %H:%M")
     texto_ig = copy_reel_modelo(p, 1, fecha, "instagram")
     texto_fb = copy_reel_modelo(p, 1, fecha, "facebook")

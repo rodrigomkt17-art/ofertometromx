@@ -2,13 +2,14 @@
 import math
 import subprocess
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 from .estilo import BLANCO, FONDO, GRIS, HANDLE, LOGO, dinero, envolver, etiquetas, fuente, pegar_logo, recortar
 from .medidor import COLORES, nivel
 
 W, H, FPS, SEG = 1080, 1920, 30, 8
 GC, R, SW = (760, 1400), 210, 52
+SEG_GANCHO, SEG_CAMBIO = 0.75, 0.35   # la frase inicial y el paso a la información de siempre
 
 
 def _ease(t):
@@ -47,11 +48,61 @@ def _medidor(img, fraccion, grados, color, centro=GC, R=R, SW=SW):
     img.paste(g, (centro[0] - (R + SW // 2 + 20), centro[1] - (R + SW // 2 + 20)), g)
 
 
-def generar_reel(p, imagen, salida, numero=1, segundos=SEG, rapidez=1.0, encabezado=True, cierre_logo=0.0):
+def dibujar_gancho(im, gancho, t, color, y, k=1.0, ancho=920, tam=(84, 190)):
+    """Frase inicial: gancho = (renglón blanco, texto destacado en banda de color). y: centro del primer renglón.
+
+    Está completa desde el primer cuadro (t=0), que es el que se ve al pasar por el reel; k la desvanece.
+    """
+    capa = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(capa)
+    ajustar = lambda txt, t0, w: next(s for s in range(t0, 5, -2)
+                                      if d.textlength(txt, font=fuente("InterDisplay-Black.otf", s)) <= w)
+    s1, s2 = ajustar(gancho[0], tam[0], ancho), ajustar(gancho[1], tam[1], ancho - 90)
+    f1, cx = fuente("InterDisplay-Black.otf", s1), W // 2
+    d.text((cx, y), gancho[0], font=f1, fill=(0, 0, 0, 170), anchor="mm")
+    franja = (0, max(0, y - s1 - 40), W, y + s1 + 40)
+    capa.paste(capa.crop(franja).filter(ImageFilter.GaussianBlur(12)), franja[:2])
+    d.text((cx, y), gancho[0], font=f1, fill=BLANCO, anchor="mm")
+    e = 1 + 0.08 * (1 - _ease(t / 0.35))                 # rebote leve de la banda
+    f2 = fuente("InterDisplay-Black.otf", s2 * e)
+    w, h = d.textlength(gancho[1], font=f2) / 2 + 40 * e, s2 * 0.68 * e
+    yb = y + s1 * 0.62 + 24 + s2 * 0.68
+    d.rounded_rectangle((cx - w, yb - h, cx + w, yb + h), int(34 * e), fill=color)
+    d.text((cx, yb), gancho[1], font=f2, fill=(17, 17, 17), anchor="mm")
+    if k < 1:
+        capa.putalpha(capa.getchannel("A").point(lambda v: int(v * k)))
+    im.paste(capa, (0, 0), capa)
+
+
+def letrero_descuento(pct, escala=1.0):
+    """Letrero amarillo, un poco inclinado, con el descuento (imagen con transparencia)."""
+    lt = Image.new("RGBA", (400, 210), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lt)
+    d.rounded_rectangle((20, 20, 379, 189), 26, fill=COLORES[1])
+    d.text((200, 84), f"-{pct}%", font=fuente("InterDisplay-Black.otf", 96), fill=(17, 17, 17), anchor="mm")
+    d.text((200, 156), "DE DESCUENTO", font=fuente("InterDisplay-Black.otf", 36), fill=(17, 17, 17), anchor="mm")
+    lt = lt.resize((int(400 * escala), int(210 * escala)), Image.LANCZOS)
+    return lt.rotate(4, Image.BICUBIC, expand=True)
+
+
+def _tarjeta_gancho(im, foto, k, letrero):
+    """Tarjeta del producto en grande que baja de tamaño (k de 0 a 1) hasta su lugar de siempre."""
+    y0, y1 = round(685 + (300 - 685) * k), round(1600 + (920 - 1600) * k)
+    ImageDraw.Draw(im).rounded_rectangle((64, y0, 1015, y1 - 1), 36, fill=BLANCO)
+    s = min(900 / foto.width, (y1 - y0 - 40) / foto.height)
+    f = foto.resize((int(foto.width * s), int(foto.height * s)), Image.LANCZOS)
+    im.paste(f, ((W - f.width) // 2, (y0 + y1 - f.height) // 2))
+    if k < 0.5:                                          # el letrero se va junto con la frase
+        im.paste(letrero, (76, y1 - letrero.height - 12), letrero.getchannel("A").point(lambda v: int(v * (1 - 2 * k))))
+
+
+def generar_reel(p, imagen, salida, numero=1, segundos=SEG, rapidez=1.0, encabezado=True, cierre_logo=0.0, gancho=None):
     """p: dict de mercadolibre.obtener_producto; imagen: ruta de la foto; salida: .mp4
 
     Cortinilla al final de un video con modelo: segundos=6, rapidez=1.3, encabezado=False, cierre_logo=2
     (medidor sin logo ni @ arriba y luego el logo en grande sobre negro).
+    gancho: (renglón, destacado), p. ej. ("Un proyector por", "$761.90"). Abre el reel con esa frase y el producto en
+    grande, con un letrero del descuento; la duración total no cambia.
     """
     pct = p["descuento"]
     idx, etiqueta, color, frac = nivel(pct)
@@ -65,6 +116,7 @@ def generar_reel(p, imagen, salida, numero=1, segundos=SEG, rapidez=1.0, encabez
     tarjeta = Image.new("RGBA", (952, 620), (0, 0, 0, 0))
     ImageDraw.Draw(tarjeta).rounded_rectangle((0, 0, 951, 619), 36, fill=BLANCO)
     foto = Image.open(imagen).convert("RGB")
+    original = foto
     s = min(900 / foto.width, 580 / foto.height)
     foto = foto.resize((int(foto.width * s), int(foto.height * s)), Image.LANCZOS)
     tarjeta.paste(foto, ((952 - foto.width) // 2, (620 - foto.height) // 2))
@@ -87,19 +139,30 @@ def generar_reel(p, imagen, salida, numero=1, segundos=SEG, rapidez=1.0, encabez
     while t_precio > 60 and d.textlength(dinero(p["precio"]), font=fuente("InterDisplay-Black.otf", t_precio)) > 500:
         t_precio -= 4
 
+    letrero = letrero_descuento(pct) if gancho else None
     ff = subprocess.Popen(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
          "-i", "-", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", salida],
         stdin=subprocess.PIPE)
     for fr in range(int(FPS * segundos)):
         t = fr / FPS * rapidez
-        prog = lambda a, b: (t - a) / (b - a)
         im = base.copy()
+        if gancho:
+            real = fr / FPS
+            if real < SEG_GANCHO + SEG_CAMBIO:
+                k = _ease((real - SEG_GANCHO) / SEG_CAMBIO)
+                if k < 1:
+                    dibujar_gancho(im, gancho, real, color, 290, max(0, 1 - 2 * k))
+                _tarjeta_gancho(im, original, k, letrero)
+                ff.stdin.write(im.tobytes())
+                continue
+            t = (real - SEG_GANCHO - SEG_CAMBIO) * rapidez
+        prog = lambda a, b: (t - a) / (b - a)
         d = ImageDraw.Draw(im, "RGBA")
         k = _back(prog(0, 0.5))
         if k > 0.001:
             d.text((W // 2, 232), f"¡BAJÓ {pct}% HOY!", font=fuente("InterDisplay-Black.otf", 92 * k), fill=BLANCO, anchor="mm")
-        k = _ease(prog(0.3, 1.0))
+        k = 1 if gancho else _ease(prog(0.3, 1.0))       # con gancho la tarjeta ya está en su lugar
         if k > 0.001:
             c = tarjeta.copy()
             c.putalpha(c.getchannel("A").point(lambda v: int(v * k)))
