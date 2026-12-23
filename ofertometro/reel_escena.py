@@ -19,7 +19,8 @@ W, H, FPS = 1080, 1920, 30
 X0, X1 = 60, 940
 GRIS_CLARO = (205, 208, 214)
 SEG_MIN, SEG_MAX = 7.0, 10.0      # menos de 7 s no alcanza para leer la información
-LISTO = 5.2                       # segundo en que ya apareció todo
+LISTO = 5.2                       # segundo (sin contar ESPERA) en que ya apareció todo
+ESPERA = 0.5                      # tiempo extra con la escena completa a la vista
 
 
 def _duracion(video):
@@ -100,8 +101,8 @@ def generar_reel_escena(p, escena, salida, cierre_logo=2.0):
             raise RuntimeError("No se pudo leer el video " + escena)
         limpio = Image.frombytes("RGB", (W, H), cuadro)
         im = Image.composite(negro, limpio, sombra)
-        k = _ease(prog(0.5, 1.1))
-        if k < 1:                                        # el primer instante es solo ella
+        k = _ease(prog(0.5 + ESPERA, 1.1 + ESPERA))
+        if k < 1:                                        # al inicio se ve la escena limpia
             im = Image.blend(limpio, im, k)
         d = ImageDraw.Draw(im, "RGBA")
         k = _back(prog(0.2, 0.6))
@@ -111,6 +112,7 @@ def generar_reel_escena(p, escena, salida, cierre_logo=2.0):
             w = d.textlength(txt, font=f) / 2 + 44 * k
             d.rounded_rectangle((W / 2 - w, 320 - 66 * k, W / 2 + w, 320 + 66 * k), int(32 * k), fill=color)
             d.text((W / 2, 320), txt, font=f, fill=(17, 17, 17), anchor="mm")
+        t -= ESPERA                                      # lo de abajo entra después de ver la escena
         k = _ease(prog(1.0, 1.5))
         if k > 0:
             for n, r in enumerate(renglones):
