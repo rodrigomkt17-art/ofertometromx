@@ -8,7 +8,7 @@ import json
 import math
 import subprocess
 
-from PIL import Image, ImageDraw
+from PIL import Image, ImageChops, ImageDraw
 
 from .estilo import BLANCO, FONDO, LOGO, dinero, envolver, etiquetas, fuente, pegar_logo
 from .medidor import COLORES, nivel
@@ -21,7 +21,7 @@ GRIS_CLARO = (205, 208, 214)
 SEG_MIN, SEG_MAX = 7.0, 10.0      # menos de 7 s no alcanza para leer la información
 LISTO = 5.2                       # segundo (sin contar ESPERA) en que ya apareció todo
 ESPERA = 0.5                      # tiempo extra con la escena completa a la vista
-SEG_GANCHO = 1.8                  # lo que dura la frase inicial, si lleva
+SEG_GANCHO = 2.0                  # lo que dura la frase inicial, si lleva
 
 
 def _duracion(video):
@@ -45,11 +45,34 @@ def _texto(im, xy, texto, f, color, k, **kw):
     ImageDraw.Draw(im, "RGBA").text(xy, texto, font=f, fill=color + (int(255 * k),), **kw)
 
 
-def generar_reel_escena(p, escena, salida, cierre_logo=2.0, gancho=None):
+def _producto_gancho(imagen, pct):
+    """Foto chica del producto y letrero amarillo con el descuento, abajo a la izquierda (sobre las piernas, no la cara)."""
+    capa = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(capa)
+    x, y, lado = X0, 1390, 240
+    d.rounded_rectangle((x, y, x + lado, y + lado), 30, fill=BLANCO)
+    foto = Image.open(imagen).convert("RGB")
+    orilla = ImageChops.difference(foto, Image.new("RGB", foto.size, BLANCO)).convert("L").point(lambda v: 255 * (v > 12)).getbbox()
+    foto = foto.crop(orilla) if orilla else foto
+    s = (lado - 36) / max(foto.size)
+    foto = foto.resize((max(1, int(foto.width * s)), max(1, int(foto.height * s))), Image.LANCZOS)
+    capa.paste(foto, (x + (lado - foto.width) // 2, y + (lado - foto.height) // 2))
+    letrero = Image.new("RGBA", (400, 210), (0, 0, 0, 0))
+    dl = ImageDraw.Draw(letrero)
+    dl.rounded_rectangle((20, 20, 379, 189), 26, fill=COLORES[1])
+    dl.text((200, 84), f"-{pct}%", font=fuente("InterDisplay-Black.otf", 96), fill=(17, 17, 17), anchor="mm")
+    dl.text((200, 156), "DE DESCUENTO", font=fuente("InterDisplay-Black.otf", 36), fill=(17, 17, 17), anchor="mm")
+    letrero = letrero.resize((336, 176), Image.LANCZOS).rotate(4, Image.BICUBIC, expand=True)
+    capa.alpha_composite(letrero, (x + lado - 8, y + (lado - letrero.height) // 2 + 22))
+    return capa
+
+
+def generar_reel_escena(p, escena, salida, cierre_logo=2.0, gancho=None, imagen=None):
     """p: dict de mercadolibre.obtener_producto; escena: video vertical de la modelo (su audio no se usa).
 
     gancho: (renglón, destacado), p. ej. ("Cine en tu casa", "por menos de $800"). Sale desde el primer cuadro y
-    después entra la información de siempre.
+    después entra la información de siempre. imagen: foto del producto; con el gancho sale abajo, en chico, junto
+    a un letrero con el descuento.
 
     Dura lo que dure la escena (de 7 a 10 s) más el cierre. Si la escena es más corta se hace un poco más lenta.
     """
@@ -94,6 +117,7 @@ def generar_reel_escena(p, escena, salida, cierre_logo=2.0, gancho=None):
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
          "-i", "-", "-c:v", "libx264", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", salida],
         stdin=subprocess.PIPE)
+    abajo = _producto_gancho(imagen, pct) if gancho and imagen else None
     cuadro = None
     espera = SEG_GANCHO - 0.4 if gancho else ESPERA
     entra = SEG_GANCHO if gancho else 0.2                # cuándo entra "¡BAJÓ X% HOY!"
@@ -119,7 +143,10 @@ def generar_reel_escena(p, escena, salida, cierre_logo=2.0, gancho=None):
             d.rounded_rectangle((W / 2 - w, 320 - 66 * k, W / 2 + w, 320 + 66 * k), int(32 * k), fill=color)
             d.text((W / 2, 320), txt, font=f, fill=(17, 17, 17), anchor="mm")
         if gancho and t < SEG_GANCHO:
-            dibujar_gancho(im, gancho, t, color, 250, 1 - _ease(prog(SEG_GANCHO - 0.2, SEG_GANCHO)), tam=(88, 82))
+            k = 1 - _ease(prog(SEG_GANCHO - 0.2, SEG_GANCHO))
+            dibujar_gancho(im, gancho, t, color, 250, k, tam=(88, 82))
+            if abajo:
+                im.paste(abajo, (0, 0), abajo.getchannel("A").point(lambda v: int(v * k)))
         t -= espera                                      # lo de abajo entra después de ver la escena
         k = _ease(prog(1.0, 1.5))
         if k > 0:
