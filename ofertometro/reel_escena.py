@@ -13,7 +13,7 @@ from PIL import Image, ImageChops, ImageDraw
 from .estilo import BLANCO, FONDO, LOGO, dinero, envolver, etiquetas, fuente, pegar_logo
 from .medidor import COLORES, nivel
 from .piezas import _banda, _medidor_fijo
-from .reel import _back, _ease, _medidor, dibujar_gancho
+from .reel import _back, _ease, _medidor, dibujar_gancho, letrero_descuento
 
 W, H, FPS = 1080, 1920, 30
 X0, X1 = 60, 940
@@ -57,12 +57,7 @@ def _producto_gancho(imagen, pct):
     s = (lado - 36) / max(foto.size)
     foto = foto.resize((max(1, int(foto.width * s)), max(1, int(foto.height * s))), Image.LANCZOS)
     capa.paste(foto, (x + (lado - foto.width) // 2, y + (lado - foto.height) // 2))
-    letrero = Image.new("RGBA", (400, 210), (0, 0, 0, 0))
-    dl = ImageDraw.Draw(letrero)
-    dl.rounded_rectangle((20, 20, 379, 189), 26, fill=COLORES[1])
-    dl.text((200, 84), f"-{pct}%", font=fuente("InterDisplay-Black.otf", 96), fill=(17, 17, 17), anchor="mm")
-    dl.text((200, 156), "DE DESCUENTO", font=fuente("InterDisplay-Black.otf", 36), fill=(17, 17, 17), anchor="mm")
-    letrero = letrero.resize((336, 176), Image.LANCZOS).rotate(4, Image.BICUBIC, expand=True)
+    letrero = letrero_descuento(pct, 0.84)
     capa.alpha_composite(letrero, (x + lado - 8, y + (lado - letrero.height) // 2 + 22))
     return capa
 

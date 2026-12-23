@@ -9,7 +9,7 @@ from .medidor import COLORES, nivel
 
 W, H, FPS, SEG = 1080, 1920, 30, 8
 GC, R, SW = (760, 1400), 210, 52
-SEG_GANCHO, SEG_CAMBIO = 1.5, 0.35   # la frase inicial y el paso a la información de siempre
+SEG_GANCHO, SEG_CAMBIO = 0.75, 0.35   # la frase inicial y el paso a la información de siempre
 
 
 def _ease(t):
@@ -74,13 +74,26 @@ def dibujar_gancho(im, gancho, t, color, y, k=1.0, ancho=920, tam=(84, 190)):
     im.paste(capa, (0, 0), capa)
 
 
-def _tarjeta_gancho(im, foto, k):
+def letrero_descuento(pct, escala=1.0):
+    """Letrero amarillo, un poco inclinado, con el descuento (imagen con transparencia)."""
+    lt = Image.new("RGBA", (400, 210), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lt)
+    d.rounded_rectangle((20, 20, 379, 189), 26, fill=COLORES[1])
+    d.text((200, 84), f"-{pct}%", font=fuente("InterDisplay-Black.otf", 96), fill=(17, 17, 17), anchor="mm")
+    d.text((200, 156), "DE DESCUENTO", font=fuente("InterDisplay-Black.otf", 36), fill=(17, 17, 17), anchor="mm")
+    lt = lt.resize((int(400 * escala), int(210 * escala)), Image.LANCZOS)
+    return lt.rotate(4, Image.BICUBIC, expand=True)
+
+
+def _tarjeta_gancho(im, foto, k, letrero):
     """Tarjeta del producto en grande que baja de tamaño (k de 0 a 1) hasta su lugar de siempre."""
     y0, y1 = round(685 + (300 - 685) * k), round(1600 + (920 - 1600) * k)
     ImageDraw.Draw(im).rounded_rectangle((64, y0, 1015, y1 - 1), 36, fill=BLANCO)
     s = min(900 / foto.width, (y1 - y0 - 40) / foto.height)
     f = foto.resize((int(foto.width * s), int(foto.height * s)), Image.LANCZOS)
     im.paste(f, ((W - f.width) // 2, (y0 + y1 - f.height) // 2))
+    if k < 0.5:                                          # el letrero se va junto con la frase
+        im.paste(letrero, (76, y1 - letrero.height - 12), letrero.getchannel("A").point(lambda v: int(v * (1 - 2 * k))))
 
 
 def generar_reel(p, imagen, salida, numero=1, segundos=SEG, rapidez=1.0, encabezado=True, cierre_logo=0.0, gancho=None):
@@ -89,7 +102,7 @@ def generar_reel(p, imagen, salida, numero=1, segundos=SEG, rapidez=1.0, encabez
     Cortinilla al final de un video con modelo: segundos=6, rapidez=1.3, encabezado=False, cierre_logo=2
     (medidor sin logo ni @ arriba y luego el logo en grande sobre negro).
     gancho: (renglón, destacado), p. ej. ("Un proyector por", "$761.90"). Abre el reel con esa frase y el producto en
-    grande; la duración total no cambia, así que conviene rapidez=1.15 para que quede tiempo de leer.
+    grande, con un letrero del descuento; la duración total no cambia.
     """
     pct = p["descuento"]
     idx, etiqueta, color, frac = nivel(pct)
@@ -126,6 +139,7 @@ def generar_reel(p, imagen, salida, numero=1, segundos=SEG, rapidez=1.0, encabez
     while t_precio > 60 and d.textlength(dinero(p["precio"]), font=fuente("InterDisplay-Black.otf", t_precio)) > 500:
         t_precio -= 4
 
+    letrero = letrero_descuento(pct) if gancho else None
     ff = subprocess.Popen(
         ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
          "-i", "-", "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", salida],
@@ -139,7 +153,7 @@ def generar_reel(p, imagen, salida, numero=1, segundos=SEG, rapidez=1.0, encabez
                 k = _ease((real - SEG_GANCHO) / SEG_CAMBIO)
                 if k < 1:
                     dibujar_gancho(im, gancho, real, color, 290, max(0, 1 - 2 * k))
-                _tarjeta_gancho(im, original, k)
+                _tarjeta_gancho(im, original, k, letrero)
                 ff.stdin.write(im.tobytes())
                 continue
             t = (real - SEG_GANCHO - SEG_CAMBIO) * rapidez
