@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw
 from .estilo import BLANCO, FONDO, LOGO, dinero, envolver, etiquetas, fuente, pegar_logo
 from .medidor import COLORES, nivel
 from .piezas import _banda, _medidor_fijo
-from .reel import _back, _ease, _medidor
+from .reel import _back, _ease, _medidor, dibujar_gancho
 
 W, H, FPS = 1080, 1920, 30
 X0, X1 = 60, 940
@@ -21,6 +21,7 @@ GRIS_CLARO = (205, 208, 214)
 SEG_MIN, SEG_MAX = 7.0, 10.0      # menos de 7 s no alcanza para leer la información
 LISTO = 5.2                       # segundo (sin contar ESPERA) en que ya apareció todo
 ESPERA = 0.5                      # tiempo extra con la escena completa a la vista
+SEG_GANCHO = 1.8                  # lo que dura la frase inicial, si lleva
 
 
 def _duracion(video):
@@ -44,8 +45,11 @@ def _texto(im, xy, texto, f, color, k, **kw):
     ImageDraw.Draw(im, "RGBA").text(xy, texto, font=f, fill=color + (int(255 * k),), **kw)
 
 
-def generar_reel_escena(p, escena, salida, cierre_logo=2.0):
+def generar_reel_escena(p, escena, salida, cierre_logo=2.0, gancho=None):
     """p: dict de mercadolibre.obtener_producto; escena: video vertical de la modelo (su audio no se usa).
+
+    gancho: (renglón, destacado), p. ej. ("Cine en tu casa", "por menos de $800"). Sale desde el primer cuadro y
+    después entra la información de siempre.
 
     Dura lo que dure la escena (de 7 a 10 s) más el cierre. Si la escena es más corta se hace un poco más lenta.
     """
@@ -91,6 +95,8 @@ def generar_reel_escena(p, escena, salida, cierre_logo=2.0):
          "-i", "-", "-c:v", "libx264", "-crf", "19", "-pix_fmt", "yuv420p", "-movflags", "+faststart", salida],
         stdin=subprocess.PIPE)
     cuadro = None
+    espera = SEG_GANCHO - 0.4 if gancho else ESPERA
+    entra = SEG_GANCHO if gancho else 0.2                # cuándo entra "¡BAJÓ X% HOY!"
     for fr in range(int(FPS * seg)):
         t = fr / FPS
         prog = lambda a, b: (t - a) / (b - a)
@@ -101,18 +107,20 @@ def generar_reel_escena(p, escena, salida, cierre_logo=2.0):
             raise RuntimeError("No se pudo leer el video " + escena)
         limpio = Image.frombytes("RGB", (W, H), cuadro)
         im = Image.composite(negro, limpio, sombra)
-        k = _ease(prog(0.5 + ESPERA, 1.1 + ESPERA))
+        k = _ease(prog(0.5 + espera, 1.1 + espera))
         if k < 1:                                        # al inicio se ve la escena limpia
             im = Image.blend(limpio, im, k)
         d = ImageDraw.Draw(im, "RGBA")
-        k = _back(prog(0.2, 0.6))
+        k = _back(prog(entra, entra + 0.4))
         if k > 0.02:
             f = fuente("InterDisplay-Black.otf", 80 * k)
             txt = f"¡BAJÓ {pct}% HOY!"
             w = d.textlength(txt, font=f) / 2 + 44 * k
             d.rounded_rectangle((W / 2 - w, 320 - 66 * k, W / 2 + w, 320 + 66 * k), int(32 * k), fill=color)
             d.text((W / 2, 320), txt, font=f, fill=(17, 17, 17), anchor="mm")
-        t -= ESPERA                                      # lo de abajo entra después de ver la escena
+        if gancho and t < SEG_GANCHO:
+            dibujar_gancho(im, gancho, t, color, 250, 1 - _ease(prog(SEG_GANCHO - 0.2, SEG_GANCHO)), tam=(88, 82))
+        t -= espera                                      # lo de abajo entra después de ver la escena
         k = _ease(prog(1.0, 1.5))
         if k > 0:
             for n, r in enumerate(renglones):
