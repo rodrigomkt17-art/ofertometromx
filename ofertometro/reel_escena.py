@@ -69,8 +69,8 @@ def generar_reel_escena(p, escena, salida, cierre_logo=2.0, gancho=None, imagen=
     después entra la información de siempre. imagen: foto del producto; con el gancho sale abajo, en chico, junto
     a un letrero con el descuento.
 
-    leyenda: texto legal, p. ej. "*SALUD ES BELLEZA. CONSULTA A TU MÉDICO." Va como texto simple debajo de la banda
-    del nivel, desde que entra la información hasta que termina la escena.
+    leyenda: texto legal, p. ej. "*SALUD ES BELLEZA. CONSULTA A TU MÉDICO." Va como texto simple al pie del video,
+    durante toda la escena.
 
     Dura lo que dure la escena (de 7 a 10 s) más el cierre. Si la escena es más corta se hace un poco más lenta.
     """
@@ -96,9 +96,8 @@ def generar_reel_escena(p, escena, salida, cierre_logo=2.0, gancho=None, imagen=
     while t_precio > 60 and d0.textlength(dinero(p["precio"]), font=fuente("InterDisplay-Black.otf", t_precio)) > 490:
         t_precio -= 4
     f_pct = fuente("InterDisplay-Black.otf", 68)
-    y_banda, alto_banda = (1506, 82) if leyenda else (1518, 92)   # con texto legal la banda sube un poco
     t_leyenda = 30
-    while leyenda and t_leyenda > 20 and d0.textlength(leyenda, font=fuente("Inter-Medium.otf", t_leyenda)) > X1 - X0:
+    while leyenda and t_leyenda > 20 and d0.textlength(leyenda, font=fuente("Inter-Medium.otf", t_leyenda)) > W - 2 * X0:
         t_leyenda -= 1
     f_leyenda = fuente("Inter-Medium.otf", t_leyenda)
 
@@ -138,6 +137,8 @@ def generar_reel_escena(p, escena, salida, cierre_logo=2.0, gancho=None, imagen=
         if k < 1:                                        # al inicio se ve la escena limpia
             im = Image.blend(limpio, im, k)
         d = ImageDraw.Draw(im, "RGBA")
+        if leyenda:                                      # texto legal, simple, al pie del video
+            d.text((W / 2, 1876), leyenda, font=f_leyenda, fill=BLANCO, anchor="mm", stroke_width=2, stroke_fill=(17, 17, 17))
         k = _back(prog(entra, entra + 0.4))
         if k > 0.02:
             f = fuente("InterDisplay-Black.otf", 80 * k)
@@ -155,8 +156,6 @@ def generar_reel_escena(p, escena, salida, cierre_logo=2.0, gancho=None, imagen=
         if k > 0:
             for n, r in enumerate(renglones):
                 _texto(im, (X0, y_nombre + n * alto + int((1 - k) * 40)), r, f_nombre, BLANCO, k)
-            if leyenda:                                  # texto legal, simple, hasta abajo
-                _texto(im, (X0, 1614), leyenda, f_leyenda, BLANCO, k, anchor="lm")
         k = _ease(prog(1.7, 2.1))
         if k > 0 and antes:
             _texto(im, (X0, 1232), antes, f_antes, GRIS_CLARO, k)
@@ -181,9 +180,9 @@ def generar_reel_escena(p, escena, salida, cierre_logo=2.0, gancho=None, imagen=
                 _texto(im, (x + 15, y + 22), c, f_chip, BLANCO, k, anchor="lm")
         k = _back(prog(4.8, LISTO))
         if k > 0.02:
-            y = y_banda + int((1 - k) * 60)
-            d.rounded_rectangle((X0, y, X1, y + alto_banda), 24, fill=color + (int(255 * min(1, k)),))
-            _texto(im, ((X0 + X1) // 2, y + alto_banda // 2), etiqueta, fuente("InterDisplay-Black.otf", 58), (17, 17, 17), min(1, k), anchor="mm")
+            y = 1518 + int((1 - k) * 60)
+            d.rounded_rectangle((X0, y, X1, y + 92), 24, fill=color + (int(255 * min(1, k)),))
+            _texto(im, ((X0 + X1) // 2, y + 46), etiqueta, fuente("InterDisplay-Black.otf", 58), (17, 17, 17), min(1, k), anchor="mm")
         ff.stdin.write(im.tobytes())
     lector.kill()
     lector.wait()
