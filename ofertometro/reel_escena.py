@@ -62,12 +62,15 @@ def _producto_gancho(imagen, pct):
     return capa
 
 
-def generar_reel_escena(p, escena, salida, cierre_logo=2.0, gancho=None, imagen=None):
+def generar_reel_escena(p, escena, salida, cierre_logo=2.0, gancho=None, imagen=None, leyenda=None):
     """p: dict de mercadolibre.obtener_producto; escena: video vertical de la modelo (su audio no se usa).
 
     gancho: (renglón, destacado), p. ej. ("Cine en tu casa", "por menos de $800"). Sale desde el primer cuadro y
     después entra la información de siempre. imagen: foto del producto; con el gancho sale abajo, en chico, junto
     a un letrero con el descuento.
+
+    leyenda: texto legal, p. ej. "SALUD ES BELLEZA · CONSULTA A TU MÉDICO". Va debajo de "¡BAJÓ X% HOY!" y se
+    queda hasta que termina la escena.
 
     Dura lo que dure la escena (de 7 a 10 s) más el cierre. Si la escena es más corta se hace un poco más lenta.
     """
@@ -137,6 +140,15 @@ def generar_reel_escena(p, escena, salida, cierre_logo=2.0, gancho=None, imagen=
             w = d.textlength(txt, font=f) / 2 + 44 * k
             d.rounded_rectangle((W / 2 - w, 320 - 66 * k, W / 2 + w, 320 + 66 * k), int(32 * k), fill=color)
             d.text((W / 2, 320), txt, font=f, fill=(17, 17, 17), anchor="mm")
+        k = _ease(prog(entra + 0.2, entra + 0.6))
+        if leyenda and k > 0:
+            t_ley = 34
+            while t_ley > 22 and d.textlength(leyenda, font=fuente("Inter-Bold.otf", t_ley)) > 860:
+                t_ley -= 1
+            f = fuente("Inter-Bold.otf", t_ley)
+            w = d.textlength(leyenda, font=f) / 2 + 26
+            d.rounded_rectangle((W / 2 - w, 402, W / 2 + w, 460), 18, fill=FONDO + (int(200 * k),))
+            _texto(im, (W / 2, 431), leyenda, f, BLANCO, k, anchor="mm")
         if gancho and t < SEG_GANCHO:
             k = 1 - _ease(prog(SEG_GANCHO - 0.2, SEG_GANCHO))
             dibujar_gancho(im, gancho, t, color, 250, k, tam=(88, 82))
