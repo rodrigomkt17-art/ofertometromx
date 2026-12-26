@@ -61,10 +61,11 @@ def main():
     if not os.path.exists(video_ig):
         video_ig = preparar_video_ig(video, video_ig)
     url = os.environ.get("IG_VIDEO_URL")
+    portada = os.environ.get("IG_COVER_URL")
     if donde in ("ambos", "instagram"):
-        print("Instagram publicado:", publicar.publicar_reel_instagram(video_ig, leer("instagram.txt"), video_url=url))
+        print("Instagram publicado:", publicar.publicar_reel_instagram(video_ig, leer("instagram.txt"), video_url=url, cover_url=portada))
     if donde == "ensayo-instagram":
-        print(publicar.publicar_reel_instagram(video_ig, leer("instagram.txt"), ensayo=True, video_url=url))
+        print(publicar.publicar_reel_instagram(video_ig, leer("instagram.txt"), ensayo=True, video_url=url, cover_url=portada))
 
 
 if __name__ == "__main__":

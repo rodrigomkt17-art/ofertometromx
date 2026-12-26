@@ -48,6 +48,8 @@ jobs:
           python -c "from publicar import preparar_video_ig as p; p('salida/01/medidor.mp4','salida/01/instagram.mp4')"
           ARCH="reel-${{ github.run_id }}.mp4"
           mkdir -p /tmp/medios && cp salida/01/instagram.mp4 "/tmp/medios/$ARCH"
+          PORTADA="portada-${{ github.run_id }}.jpg"
+          cp salida/01/portada.jpg "/tmp/medios/$PORTADA"
           cd /tmp/medios
           git init -q -b medios
           git config user.name "ofertometro-bot"
@@ -55,6 +57,7 @@ jobs:
           git add . && git commit -qm "video para Instagram"
           git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" medios
           echo "IG_VIDEO_URL=https://raw.githubusercontent.com/${{ github.repository }}/medios/$ARCH" >> "$GITHUB_ENV"
+          echo "IG_COVER_URL=https://raw.githubusercontent.com/${{ github.repository }}/medios/$PORTADA" >> "$GITHUB_ENV"
       - name: Publicar en Facebook e Instagram
         env:
           META_PAGE_TOKEN: ${{ secrets.META_PAGE_TOKEN }}
