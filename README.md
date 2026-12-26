@@ -2,7 +2,7 @@
 
 | Hora | Producto | Descuento | Estado | Detalle |
 |---|---|---|---|---|
-| 2026-12-26 11:12 | Espejo Luz Led Touch Pared Tocador Baño Vestidor 3 Luces Rectangular Con Marco | -77% | pendiente |  |
+| 2026-12-26 11:17 | Espejo Luz Led Touch Pared Tocador Baño Vestidor 3 Luces Rectangular Con Marco | -77% | pendiente |  |
 | 2026-12-26 11:43 | Hidrolavadora eléctrica portátil y inalámbrica Ironhoof XBMXF015BK negro de 550W con 680psi de presión máxima | -62% | pendiente |  |
 | 2026-12-26 12:23 | Recipientes Herméticos De Almacenamiento De Cocina 12 Pz | -50% | pendiente |  |
 | 2026-12-26 13:06 | Vaso Térmico De 40oz Acero Inoxidable Con Pajita Y Asa Blanco Termo | -41% | pendiente |  |
