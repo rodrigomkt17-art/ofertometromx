@@ -2,7 +2,9 @@
 
 | Hora | Producto | Descuento | Estado | Detalle |
 |---|---|---|---|---|
-| 2026-12-26 11:17 | Espejo Luz Led Touch Pared Tocador Baño Vestidor 3 Luces Rectangular Con Marco | -77% | lista | precio confirmado: $180 (-77%) |
+| 2026-12-26 11:17 | Espejo Luz Led Touch Pared Tocador Baño Vestidor 3 Luces Rectangular Con Marco | -77% | error | precio confirmado: $180 (-77%) · FB: 1477012232168540_122117024259576057 · error: Instagram no aceptó el reel. Intentos:
+  subida directa con portada: rupload 400: {"debug_info":{"retriable":false,"type":"ProcessingFailedError","message":"Request processing failed"}}
+  URL pública con portada: Meta respondió 400: {'message': "Unsupported post request. Object with ID '17841 |
 | 2026-12-26 11:43 | Hidrolavadora eléctrica portátil y inalámbrica Ironhoof XBMXF015BK negro de 550W con 680psi de presión máxima | -62% | pendiente |  |
 | 2026-12-26 12:23 | Recipientes Herméticos De Almacenamiento De Cocina 12 Pz | -50% | pendiente |  |
 | 2026-12-26 13:06 | Vaso Térmico De 40oz Acero Inoxidable Con Pajita Y Asa Blanco Termo | -41% | pendiente |  |
