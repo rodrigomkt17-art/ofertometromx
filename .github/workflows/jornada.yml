@@ -46,7 +46,7 @@ jobs:
           FUENTES=$(dirname "$(fc-list | grep -m1 'InterDisplay-Black' | cut -d: -f1)")/
           INICIO=$(date +%s)
           while true; do
-            git pull -q --rebase origin main
+            git pull -q --rebase origin "$GITHUB_REF_NAME"
             git worktree remove --force /tmp/cola 2>/dev/null
             if git fetch -q origin +cola:refs/remotes/origin/cola; then git worktree add -q /tmp/cola origin/cola; else mkdir -p /tmp/cola; fi
             SIG=$(python jornada.py siguiente /tmp/cola)
@@ -74,7 +74,7 @@ jobs:
               ESTADO=${PIPESTATUS[0]}
               { echo "Corrida: $(date -u -d '-6 hours' '+%Y-%m-%d %H:%M') CDMX · modo $MODO_REEL · salida $ESTADO"; tail -n 6 /tmp/resultado.txt; } > "$REF/publicado.txt"
               git add "$REF/publicado.txt" && git commit -qm "Reel programado: resultado de $REF"
-              for i in 1 2 3; do git pull -q --rebase origin main && git push -q origin HEAD:main && break; sleep 5; done
+              for i in 1 2 3; do git pull -q --rebase origin "$GITHUB_REF_NAME" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break; sleep 5; done
               cat "$REF/publicado.txt" >> "$GITHUB_STEP_SUMMARY"
             fi
             sleep 20
