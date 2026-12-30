@@ -98,10 +98,13 @@ def publicar_turno(cola, modo, url_base):
             resultados.append("FB: ensayo OK (no se publicó)")
         else:
             resultados.append("FB: " + publicar.publicar_foto_facebook(os.path.join(carpeta, "facebook.jpg"), leer("facebook.txt")))
-        r = publicar.publicar_reel_instagram(os.path.join(carpeta, "instagram.mp4"), leer("instagram.txt"),
-                                             ensayo=ensayo, video_url=f"{base}/instagram.mp4",
-                                             cover_url=f"{base}/portada.jpg")
-        resultados.append("IG: " + ("ensayo OK (no se publicó)" if ensayo else r))
+        if publicar.instagram_en_pausa():
+            resultados.append("IG: pendiente (en pausa)")
+        else:
+            r = publicar.publicar_reel_instagram(os.path.join(carpeta, "instagram.mp4"), leer("instagram.txt"),
+                                                 ensayo=ensayo, video_url=f"{base}/instagram.mp4",
+                                                 cover_url=f"{base}/portada.jpg")
+            resultados.append("IG: " + ("ensayo OK (no se publicó)" if ensayo else r))
         a["estado"] = "ensayo OK" if ensayo else "publicada"
     except Exception as e:
         resultados.append(f"error: {e}"[:300])

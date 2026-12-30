@@ -15,6 +15,14 @@ FB_PAGE_ID = "1477012232168540"      # Página Ofertómetromx
 IG_USER_ID = "17841463704423773"     # @ofertometro.mx
 
 
+# Si existe este archivo en la raíz del repo, lo automático sale solo en Facebook (Instagram en revisión).
+PAUSA_IG = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "pausa-instagram.txt")
+
+
+def instagram_en_pausa():
+    return os.path.exists(PAUSA_IG)
+
+
 def _token():
     t = os.environ.get("META_PAGE_TOKEN")
     if not t:

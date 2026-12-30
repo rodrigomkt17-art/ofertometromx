@@ -37,6 +37,9 @@ def main(carpeta, modo, url_base):
     ensayo = modo == "ensayo"
     print(f"Video: {os.path.getsize(video) // 1024} KB · portada: {portada or 'sin portada'}")
     fallos = []
+    if modo == "ambos" and publicar.instagram_en_pausa():
+        print("Instagram: pendiente (en pausa)")
+        modo = "facebook"
     if modo in ("ensayo", "ambos", "instagram"):
         try:
             print("Instagram:", publicar.publicar_reel_instagram(video, texto_ig, espera_max=600, ensayo=ensayo,
