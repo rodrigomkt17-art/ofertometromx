@@ -10,6 +10,15 @@ ESPACIO_MIN, ESPACIO_MAX = 105, 120   # minutos entre publicaciones
 MAXIMO = 5                            # por día (en Instagram cuentan los reels)
 DESDE, HASTA = 9, 22              # horas del día en que se publica
 
+# Días en que Pirru pidió otro ritmo: fecha -> (minutos entre publicaciones, máximo del día, hora de cierre)
+ESPECIALES = {"2026-12-30": (60, 15, 24)}
+
+
+def reglas(t):
+    """(espacio mínimo, espacio máximo, tope, hora de cierre) del día de t."""
+    e = ESPECIALES.get(t.strftime("%Y-%m-%d"))
+    return (e[0], e[0], e[1], e[2]) if e else (ESPACIO_MIN, ESPACIO_MAX, MAXIMO, HASTA)
+
 
 def _manana(t):
     return (t + datetime.timedelta(days=1)).replace(hour=DESDE, minute=random.randint(0, 30), second=0, microsecond=0)
@@ -18,29 +27,30 @@ def _manana(t):
 def en_horario(t):
     if t.hour < DESDE:
         return t.replace(hour=DESDE, minute=random.randint(0, 30), second=0, microsecond=0)
-    return _manana(t) if t.hour >= HASTA else t
+    return _manana(t) if t.hour >= reglas(t)[3] else t
 
 
 def horarios(n, inicio, previas=()):
     """previas: horas de lo que ya salió ese día."""
     if previas:
-        inicio = max(inicio, max(previas) + datetime.timedelta(minutes=ESPACIO_MIN))
+        inicio = max(inicio, max(previas) + datetime.timedelta(minutes=reglas(inicio)[0]))
     salida, t = [], en_horario(inicio.replace(second=0, microsecond=0))
     for _ in range(n):
-        if sum(x.date() == t.date() for x in [*previas, *salida]) >= MAXIMO:
+        if sum(x.date() == t.date() for x in [*previas, *salida]) >= reglas(t)[2]:
             t = _manana(t)
         salida.append(t)
-        t = en_horario(t + datetime.timedelta(minutes=random.randint(ESPACIO_MIN, ESPACIO_MAX)))
+        t = en_horario(t + datetime.timedelta(minutes=random.randint(*reglas(t)[:2])))
     return salida
 
 
 def esperar_hasta(ahora, publicadas):
     """publicadas: horas de lo que ya está en la cuenta (también lo subido a mano). None = se puede publicar ya."""
+    minimo, maximo, tope, _ = reglas(ahora)
     t = en_horario(ahora)
     if t == ahora:
-        if sum(x.date() == ahora.date() for x in publicadas) >= MAXIMO:
+        if sum(x.date() == ahora.date() for x in publicadas) >= tope:
             return _manana(ahora)
         ultima = max(publicadas, default=None)
-        if ultima and ahora - ultima < datetime.timedelta(minutes=ESPACIO_MIN - 10):
-            t = en_horario(ultima + datetime.timedelta(minutes=random.randint(ESPACIO_MIN, ESPACIO_MAX)))
+        if ultima and ahora - ultima < datetime.timedelta(minutes=minimo - 10):
+            t = en_horario(ultima + datetime.timedelta(minutes=random.randint(minimo, maximo)))
     return None if t == ahora else t
