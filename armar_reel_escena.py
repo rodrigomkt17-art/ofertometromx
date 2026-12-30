@@ -1,9 +1,9 @@
-"""Uso: python armar_reel_escena.py reels/<nombre> LINK_MELI escena.mp4 [foto_portada] ["renglón del gancho" "texto destacado"]
+"""Uso: python armar_reel_escena.py reels/<nombre> LINK_MELI escena.mp4 [foto_portada] ["renglón del gancho" "texto destacado" ["leyenda"]]
 
 Arma el reel de la modelo sin voz: la escena de fondo, la información del producto encima, música al azar y
 cierre con logo. El gancho es la frase de los primeros 2 segundos, p. ej. "Cine en tu casa" "por menos de $800";
 sale con la foto del producto y el descuento abajo. Deja en la carpeta lo que pide publicar_reel_modelo.py: video.mp4, portada.jpg y link.txt,
-más datos.json con el precio que quedó escrito en el video.
+más datos.json con el precio que quedó escrito en el video. La leyenda es el texto legal que se queda en pantalla (belleza y salud).
 """
 import json
 import os
@@ -15,7 +15,7 @@ from ofertometro.reel_escena import generar_reel_escena, portada_escena
 from publicar import preparar_video_ig
 
 
-def main(carpeta, link, escena, foto=None, gancho=None, destacado=None):
+def main(carpeta, link, escena, foto=None, gancho=None, destacado=None, leyenda=None):
     p = obtener_producto(link)
     if not p["precio"] or p["descuento"] < DESCUENTO_MINIMO:
         sys.exit(f"El producto no tiene descuento suficiente ({p['descuento']}%).")
@@ -26,9 +26,9 @@ def main(carpeta, link, escena, foto=None, gancho=None, destacado=None):
         imagen = os.path.join(carpeta, "producto.png")
         if not os.path.exists(imagen):
             descargar_imagen(p["imagen"], imagen)
-        generar_reel_escena(p, escena, mudo, gancho=(gancho, destacado), imagen=imagen)
+        generar_reel_escena(p, escena, mudo, gancho=(gancho, destacado), imagen=imagen, leyenda=leyenda)
     else:
-        generar_reel_escena(p, escena, mudo)
+        generar_reel_escena(p, escena, mudo, leyenda=leyenda)
     preparar_video_ig(mudo, os.path.join(carpeta, "video.mp4"))
     os.remove(mudo)
     if foto:
@@ -41,4 +41,4 @@ def main(carpeta, link, escena, foto=None, gancho=None, destacado=None):
 
 
 if __name__ == "__main__":
-    main(*sys.argv[1:7])
+    main(*sys.argv[1:8])

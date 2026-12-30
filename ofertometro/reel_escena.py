@@ -62,12 +62,15 @@ def _producto_gancho(imagen, pct):
     return capa
 
 
-def generar_reel_escena(p, escena, salida, cierre_logo=2.0, gancho=None, imagen=None):
+def generar_reel_escena(p, escena, salida, cierre_logo=2.0, gancho=None, imagen=None, leyenda=None):
     """p: dict de mercadolibre.obtener_producto; escena: video vertical de la modelo (su audio no se usa).
 
     gancho: (renglón, destacado), p. ej. ("Cine en tu casa", "por menos de $800"). Sale desde el primer cuadro y
     después entra la información de siempre. imagen: foto del producto; con el gancho sale abajo, en chico, junto
     a un letrero con el descuento.
+
+    leyenda: texto legal, p. ej. "*SALUD ES BELLEZA. CONSULTA A TU MÉDICO." Va como texto simple al pie del video,
+    durante toda la escena.
 
     Dura lo que dure la escena (de 7 a 10 s) más el cierre. Si la escena es más corta se hace un poco más lenta.
     """
@@ -93,6 +96,10 @@ def generar_reel_escena(p, escena, salida, cierre_logo=2.0, gancho=None, imagen=
     while t_precio > 60 and d0.textlength(dinero(p["precio"]), font=fuente("InterDisplay-Black.otf", t_precio)) > 490:
         t_precio -= 4
     f_pct = fuente("InterDisplay-Black.otf", 68)
+    t_leyenda = 30
+    while leyenda and t_leyenda > 20 and d0.textlength(leyenda, font=fuente("Inter-Medium.otf", t_leyenda)) > W - 2 * X0:
+        t_leyenda -= 1
+    f_leyenda = fuente("Inter-Medium.otf", t_leyenda)
 
     # Chips en uno o dos renglones, sin invadir el medidor.
     f_chip, pos, cx, cy = fuente("Inter-Bold.otf", 28), [], X0, 1402
@@ -103,7 +110,7 @@ def generar_reel_escena(p, escena, salida, cierre_logo=2.0, gancho=None, imagen=
         pos.append((cx, cy, w, c))
         cx += w + 10
 
-    negro, sombra = Image.new("RGB", (W, H), FONDO), _sombra(y_nombre - 240, y_nombre + 80, 0.84)
+    negro, sombra = Image.new("RGB", (W, H), FONDO), _sombra(y_nombre - 170, y_nombre + 60, 0.84)
     lector = subprocess.Popen(
         ["ffmpeg", "-loglevel", "error", "-i", escena, "-an", "-vf",
          f"setpts={lento:.4f}*PTS,fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H}",
@@ -130,6 +137,8 @@ def generar_reel_escena(p, escena, salida, cierre_logo=2.0, gancho=None, imagen=
         if k < 1:                                        # al inicio se ve la escena limpia
             im = Image.blend(limpio, im, k)
         d = ImageDraw.Draw(im, "RGBA")
+        if leyenda:                                      # texto legal, simple, al pie del video
+            d.text((W / 2, 1876), leyenda, font=f_leyenda, fill=BLANCO, anchor="mm", stroke_width=2, stroke_fill=(17, 17, 17))
         k = _back(prog(entra, entra + 0.4))
         if k > 0.02:
             f = fuente("InterDisplay-Black.otf", 80 * k)
