@@ -8,6 +8,13 @@ on:
     branches: [main]
     paths: [productos.txt]
   workflow_dispatch:
+    inputs:
+      links:
+        description: "Links separados por espacios para publicar ya (vacío = usa productos.txt con su horario)"
+        default: ""
+      espacio:
+        description: "Minutos entre publicaciones cuando se pasan links"
+        default: "30"
 
 permissions:
   contents: write
@@ -31,10 +38,19 @@ jobs:
           sudo apt-get install -y ffmpeg fonts-inter
           pip install -r requirements.txt
       - name: Generar piezas y agenda
+        env:
+          LINKS: ${{ inputs.links }}
+          ESPACIO_MINUTOS: ${{ inputs.espacio }}
         run: |
+          LISTA=productos.txt
+          if [ -n "$LINKS" ]; then
+            LISTA=/tmp/links.txt
+            printf '%s\n' $LINKS > "$LISTA"
+            export PUBLICAR_AHORA=si
+          fi
           FUENTES=$(dirname "$(fc-list | grep -m1 'InterDisplay-Black' | cut -d: -f1)")
           mkdir -p /tmp/cola
-          POSTS_POR_DIA="${{ vars.POSTS_POR_DIA }}" OFERTOMETRO_FUENTES="$FUENTES/" python preparar_dia.py productos.txt /tmp/cola
+          POSTS_POR_DIA="${{ vars.POSTS_POR_DIA }}" OFERTOMETRO_FUENTES="$FUENTES/" python preparar_dia.py "$LISTA" /tmp/cola
           cat /tmp/cola/README.md >> "$GITHUB_STEP_SUMMARY"
       - name: Guardar en la rama "cola"
         env:
@@ -57,4 +73,4 @@ jobs:
       - name: Lanzar la primera publicación
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run jornada.yml --repo "${{ github.repository }}" --ref main
+        run: gh workflow run jornada.yml --repo "${{ github.repository }}" --ref "${{ github.ref_name }}"

@@ -20,6 +20,11 @@ ESPACIO_MIN, ESPACIO_MAX = 30, 45     # minutos entre publicaciones
 # Los demás productos de la lista solo van a historias.
 POSTS_POR_DIA = int(os.environ.get("POSTS_POR_DIA") or 5)
 NOCHE_INICIO = 20                      # después de las 8 pm no se publica (CDMX)
+# Links pasados por chat ("publicar ahora"): salen todos, sin tope ni horario, a partir de MINUTOS_PRIMERA
+# y con ESPACIO_MINUTOS (+/- 3) entre uno y otro.
+AHORA = os.environ.get("PUBLICAR_AHORA") == "si"
+MINUTOS_PRIMERA = 10                   # tiempo para que Pirru suba las historias
+ESPACIO_MINUTOS = int(os.environ.get("ESPACIO_MINUTOS") or 30)
 INICIO_H, INICIO_M = 9, 30             # la primera del día sale a las 9:30 (tiempo para subir historias)
 
 
@@ -34,6 +39,13 @@ def siguiente_hora(t):
 
 
 def horarios(n, inicio):
+    if AHORA:
+        t = inicio.replace(second=0, microsecond=0) + datetime.timedelta(minutes=MINUTOS_PRIMERA)
+        salida = []
+        for _ in range(n):
+            salida.append(t)
+            t += datetime.timedelta(minutes=max(5, ESPACIO_MINUTOS + random.randint(-3, 3)))
+        return salida
     t = siguiente_hora(inicio.replace(second=0, microsecond=0))
     salida = []
     for _ in range(n):
@@ -55,7 +67,7 @@ def main(lista, cola):
     productos.sort(key=lambda x: -x[0])
     ahora = generar.ahora_cdmx().replace(tzinfo=None)
     agenda = []
-    for cuando, (pct, c, p) in zip(horarios(min(len(productos), POSTS_POR_DIA), ahora), productos):
+    for cuando, (pct, c, p) in zip(horarios(len(productos) if AHORA else min(len(productos), POSTS_POR_DIA), ahora), productos):
         agenda.append({"cuando": cuando.strftime("%Y-%m-%d %H:%M"), "hora": cuando.strftime("%H:%M"),
                        "carpeta": c, "link": p["link"], "titulo": p["titulo"],
                        "descuento_inicial": pct, "estado": "pendiente", "detalle": ""})

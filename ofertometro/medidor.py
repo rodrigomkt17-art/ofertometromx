@@ -8,7 +8,7 @@ NIVELES = [
     (45, 60, "¡OFERTÓN!", "Ofertón"),
     (60, 101, "¡ESTÁ QUE ARDE!", "Está que arde"),
 ]
-DESCUENTO_MINIMO = NIVELES[0][0]
+DESCUENTO_MINIMO = 5   # de 5 a 14 % también entra como "Buena" (Pirru elige los links a mano)
 
 
 def nivel(pct):
