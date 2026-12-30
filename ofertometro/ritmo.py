@@ -7,11 +7,12 @@ import datetime
 import random
 
 ESPACIO_MIN, ESPACIO_MAX = 105, 120   # minutos entre publicaciones
-MAXIMO = 5                            # por día (en Instagram cuentan los reels)
-DESDE, HASTA = 9, 22              # horas del día en que se publica
+MAXIMO = 6                            # por día y red, contando los de la modelo (Pirru, 30 dic 2026: de 4 a 6)
+PARA_MODELO = 1                       # lugares que se guardan para el reel de la modelo
+DESDE, HASTA = 9, 20              # horas del día en que se publica
 
 # Días en que Pirru pidió otro ritmo: fecha -> (minutos entre publicaciones, máximo del día, hora de cierre)
-ESPECIALES = {"2026-12-30": (60, 15, 24)}
+ESPECIALES = {}
 
 
 def reglas(t):

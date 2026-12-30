@@ -2,7 +2,7 @@ name: Preparar el día
 
 # Se corre solo cada vez que guardas productos.txt en main (o a mano con "Run workflow").
 # También se puede lanzar con los links escritos en "links".
-# Genera todas las piezas y agenda los links desde ese momento, uno cada 1:45 a 2 horas (máximo 5 al día), en la rama "cola".
+# Genera todas las piezas y agenda los de mayor descuento, uno cada 1:45 a 2 horas (máximo 6 al día con el de la modelo), en la rama "cola".
 # Lo que siguiera pendiente de la tanda anterior se suma a la nueva.
 on:
   push:
