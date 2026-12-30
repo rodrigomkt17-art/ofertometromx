@@ -2,8 +2,9 @@
   python preparar_dia.py lista.txt cola/ [cola_anterior.json]
   python preparar_dia.py depurar cola/ cola_actual.json
 
-Genera el contenido de todos los links de la lista y los agenda desde ese momento en las dos redes, con el ritmo que
-pidió Pirru (una publicación cada 1:45 a 2 horas; ver ofertometro/ritmo.py). Si de la tanda anterior quedaban
+Genera el contenido y la historia de todos los links de la lista, y agenda desde ese momento en las dos redes solo los de
+mayor descuento que caben en el día (de 4 a 6 contando el de la modelo; ver ofertometro/ritmo.py). Los demás quedan solo
+en historias, no pasan al día siguiente. Si de la tanda anterior quedaban
 publicaciones pendientes, se suman a la nueva para no perderlas.
 "depurar" quita, justo antes de guardar, las de la tanda anterior que salieron mientras se generaba la nueva.
 """
@@ -71,7 +72,12 @@ def main(lista, cola, anterior=None):
     fb, ig = toca("facebook"), toca("instagram")
     previas = publicadas_hoy(anterior, ahora)
     plan = []
-    for cuando, x in zip(ritmo.horarios(len(productos), ahora + datetime.timedelta(minutes=MINUTOS_PRIMERA), previas), productos):
+    # primero lo que ya estaba pendiente; luego, por descuento. Solo lo que cabe en el primer día.
+    orden = [x for x in productos if x[2]["link"] in solo] + [x for x in productos if x[2]["link"] not in solo]
+    horas = ritmo.horarios(len(orden), ahora + datetime.timedelta(minutes=MINUTOS_PRIMERA), previas)
+    lugares = ritmo.MAXIMO - ritmo.PARA_MODELO - sum(t.date() == horas[0].date() for t in previas) if horas else 0
+    horas = [t for t in horas if t.date() == horas[0].date()][:max(0, lugares)]
+    for cuando, x in zip(horas, orden):
         plan += [(cuando, red, x) for red, lista_red in (("facebook", fb), ("instagram", ig)) if x in lista_red]
     for cuando, red, (pct, c, p) in sorted(plan, key=lambda x: x[0]):
         agenda.append({"red": red, "cuando": cuando.strftime("%Y-%m-%d %H:%M"), "hora": cuando.strftime("%H:%M"),

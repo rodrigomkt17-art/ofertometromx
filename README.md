@@ -15,9 +15,9 @@ Ofertas de Mercado Libre calificadas con un medidor de 4 niveles:
 
 ## Publicar
 
-Al guardar `productos.txt`, o al lanzar **Preparar el día** con los links en el campo `links`, se agendan todos desde ese
-momento en Facebook e Instagram: uno cada 1:45 a 2 horas, máximo 5 al día, entre 9 am y 10 pm. Lo que no alcanza pasa al
-día siguiente. El precio se revisa antes de cada post. Si Instagram bloquea la cuenta, ahí se espera y Facebook sigue.
+Al guardar `productos.txt`, o al lanzar **Preparar el día** con los links en el campo `links`, se generan las historias de
+todos y se agendan en Facebook e Instagram los de mayor descuento: uno cada 1:45 a 2 horas, máximo 6 al día contando el de
+la modelo. Los demás quedan solo en historias. El precio se revisa antes de cada post. Si Instagram bloquea la cuenta, ahí se espera y Facebook sigue.
 Con un archivo `pausa-instagram.txt` en la raíz se detiene solo Instagram.
 
 ## Próximos pasos
