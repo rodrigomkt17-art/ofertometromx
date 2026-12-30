@@ -8,13 +8,14 @@ Uso:
 
 En modo ensayo no se publica nada: Instagram sube y procesa el reel sin publicarlo, y en Facebook solo se revisa la conexión.
 """
+import datetime
 import json
 import os
 import shutil
 import sys
 
 import generar
-from ofertometro import publicar
+from ofertometro import publicar, ritmo
 from ofertometro.medidor import DESCUENTO_MINIMO
 from ofertometro.mercadolibre import obtener_producto
 from preparar_dia import guardar
@@ -34,6 +35,18 @@ def _actualizar_historia(cola, carpeta):
             shutil.copy(os.path.join(cola, "salida", carpeta, "historia.jpg"), os.path.join(cola, "historias", img))
 
 
+def _espera_instagram(ahora):
+    """(hasta cuándo esperar o None, motivo). Si la cuenta no responde no se intenta nada: se vuelve a ver en 3 horas."""
+    if publicar.instagram_en_pausa():
+        return ritmo.en_horario(ahora + datetime.timedelta(hours=3)), "Instagram en pausa"
+    try:
+        hasta = ritmo.esperar_hasta(ahora, publicar.publicadas_instagram())
+        return hasta, "para espaciar Instagram"
+    except Exception as e:
+        print(f"Instagram no responde: {e}")
+        return ritmo.en_horario(ahora + datetime.timedelta(hours=3)), "Instagram no da acceso a la cuenta"
+
+
 def preparar(cola, forzar=False):
     data = _cargar(cola)
     ahora = generar.ahora_cdmx()
@@ -46,7 +59,15 @@ def preparar(cola, forzar=False):
     if not pend:
         print(f"{hora}: no hay publicaciones pendientes para esta hora.")
         return
-    a = pend[0]
+    a = min(pend, key=lambda x: x.get("cuando", x["hora"]))
+    if a.get("red") == "instagram":
+        hasta, motivo = _espera_instagram(ahora.replace(tzinfo=None, second=0, microsecond=0))
+        if hasta:
+            a["cuando"], a["hora"] = hasta.strftime("%Y-%m-%d %H:%M"), hasta.strftime("%H:%M")
+            a["estado"], a["detalle"] = "pendiente", f"recorrida: {motivo}"
+            guardar(cola, data)
+            print(f"{a['titulo']}: pasa a {a['cuando']} ({motivo})")
+            return
     carpeta = os.path.join(cola, "salida", a["carpeta"])
     viejo = json.load(open(os.path.join(carpeta, "datos.json"), encoding="utf-8"))
     print(f"Toca: {a['hora']} · {a['titulo']} (-{a['descuento_inicial']}% al prepararse)")
@@ -75,7 +96,7 @@ def preparar(cola, forzar=False):
         a["detalle"] = f"precio confirmado: ${p['precio']:,.0f} (-{p['descuento']}%)"
     a["estado"] = "lista"
     guardar(cola, data)
-    json.dump({"carpeta": a["carpeta"], "hora": a["hora"]}, open(turno_path, "w"))
+    json.dump({"carpeta": a["carpeta"], "hora": a["hora"], "red": a.get("red")}, open(turno_path, "w"))
     print(a["detalle"])
 
 
@@ -86,19 +107,24 @@ def publicar_turno(cola, modo, url_base):
         return
     t = json.load(open(turno_path))
     data = _cargar(cola)
-    a = next(x for x in data["publicaciones"] if x["carpeta"] == t["carpeta"])
+    a = next(x for x in data["publicaciones"] if x["carpeta"] == t["carpeta"] and x.get("red") == t.get("red"))
     carpeta = os.path.join(cola, "salida", a["carpeta"])
     leer = lambda n: open(os.path.join(carpeta, n), encoding="utf-8").read().strip()
     base = f"{url_base.rstrip('/')}/salida/{a['carpeta']}"
     ensayo = modo != "real"
     resultados = []
     try:
-        if ensayo:
+        red = a.get("red")
+        if red == "instagram":
+            pass
+        elif ensayo:
             publicar.verificar()
             resultados.append("FB: ensayo OK (no se publicó)")
         else:
             resultados.append("FB: " + publicar.publicar_foto_facebook(os.path.join(carpeta, "facebook.jpg"), leer("facebook.txt")))
-        if publicar.instagram_en_pausa():
+        if red == "facebook":
+            pass
+        elif publicar.instagram_en_pausa():
             resultados.append("IG: pendiente (en pausa)")
         else:
             r = publicar.publicar_reel_instagram(os.path.join(carpeta, "instagram.mp4"), leer("instagram.txt"),

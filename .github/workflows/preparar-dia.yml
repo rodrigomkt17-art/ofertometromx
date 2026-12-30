@@ -2,7 +2,7 @@ name: Preparar el día
 
 # Se corre solo cada vez que guardas productos.txt en main (o a mano con "Run workflow").
 # También se puede lanzar con los links escritos en "links".
-# Genera todas las piezas y agenda TODOS los links desde ese momento (sin horario fijo ni tope), en la rama "cola".
+# Genera todas las piezas y agenda los links desde ese momento, uno cada 1:45 a 2 horas (máximo 5 al día), en la rama "cola".
 # Lo que siguiera pendiente de la tanda anterior se suma a la nueva.
 on:
   push:
@@ -13,9 +13,6 @@ on:
       links:
         description: "Links separados por espacios para publicar ya (vacío = usa productos.txt)"
         default: ""
-      espacio:
-        description: "Minutos entre publicaciones"
-        default: "30"
 
 permissions:
   contents: write
@@ -41,7 +38,6 @@ jobs:
       - name: Generar piezas y agenda
         env:
           LINKS: ${{ inputs.links }}
-          ESPACIO_MINUTOS: ${{ inputs.espacio }}
         run: |
           LISTA=productos.txt
           if [ -n "$LINKS" ]; then

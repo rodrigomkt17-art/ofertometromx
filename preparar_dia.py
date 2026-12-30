@@ -2,46 +2,48 @@
   python preparar_dia.py lista.txt cola/ [cola_anterior.json]
   python preparar_dia.py depurar cola/ cola_actual.json
 
-Sin horario fijo: genera el contenido de todos los links de la lista y los agenda desde ese momento
-(el primero a los MINUTOS_PRIMERA minutos, los demás cada ESPACIO_MINUTOS). Si de la tanda anterior
-quedaban publicaciones pendientes, se suman a la nueva para no perderlas.
+Genera el contenido de todos los links de la lista y los agenda desde ese momento en las dos redes, con el ritmo que
+pidió Pirru (una publicación cada 1:45 a 2 horas; ver ofertometro/ritmo.py). Si de la tanda anterior quedaban
+publicaciones pendientes, se suman a la nueva para no perderlas.
 "depurar" quita, justo antes de guardar, las de la tanda anterior que salieron mientras se generaba la nueva.
 """
 import datetime
 import json
 import os
-import random
 import shutil
 import sys
 
 import generar
+from ofertometro import ritmo
 from publicar import preparar_video_ig
 
 MINUTOS_PRIMERA = 10                                         # tiempo para que Pirru suba las historias
-ESPACIO_MINUTOS = int(os.environ.get("ESPACIO_MINUTOS") or 30)   # entre publicaciones (+/- 3)
 
 
-def horarios(n, inicio):
-    t = inicio.replace(second=0, microsecond=0) + datetime.timedelta(minutes=MINUTOS_PRIMERA)
-    salida = []
-    for _ in range(n):
-        salida.append(t)
-        t += datetime.timedelta(minutes=max(5, ESPACIO_MINUTOS + random.randint(-3, 3)))
-    return salida
-
-
-def links_con_estado(cola_json, *estados):
+def pendientes_de(cola_json):
+    """[link, red] de lo que falta por salir (las agendas viejas no traían red: cuentan para las dos)."""
     if not os.path.exists(cola_json):
         return []
-    return [a["link"] for a in json.load(open(cola_json, encoding="utf-8"))["publicaciones"] if a["estado"] in estados]
+    return [[a["link"], red] for a in json.load(open(cola_json, encoding="utf-8"))["publicaciones"] if a["estado"] == "pendiente"
+            for red in ([a["red"]] if "red" in a else ["facebook", "instagram"])]
+
+
+def publicadas_hoy(cola_json, ahora):
+    """Horas de lo que ya salió hoy, para respetar el espacio y el tope aunque entre una tanda nueva."""
+    if not cola_json or not os.path.exists(cola_json):
+        return []
+    data = json.load(open(cola_json, encoding="utf-8"))
+    horas = set(data.get("previas", [])) | {a["cuando"] for a in data["publicaciones"] if a["estado"] in ("publicada", "lista")}
+    horas = [datetime.datetime.strptime(h, "%Y-%m-%d %H:%M") for h in sorted(horas)]
+    return [h for h in horas if h.date() == ahora.date()]
 
 
 def depurar(cola, cola_actual):
     ruta = os.path.join(cola, "cola.json")
     data = json.load(open(ruta, encoding="utf-8"))
-    pendientes = links_con_estado(cola_actual, "pendiente")
+    pendientes = pendientes_de(cola_actual)
     ya = [l for l in data.get("arrastradas", []) if l not in pendientes]
-    data["publicaciones"] = [a for a in data["publicaciones"] if a["link"] not in ya]
+    data["publicaciones"] = [a for a in data["publicaciones"] if [a["link"], a["red"]] not in ya]
     guardar(cola, data)
 
 
@@ -49,10 +51,10 @@ def main(lista, cola, anterior=None):
     salida = os.path.join(cola, "salida")
     texto = open(lista, encoding="utf-8").read()
     propios = [l.strip() for l in texto.splitlines()]
-    arrastradas = [l for l in (links_con_estado(anterior, "pendiente") if anterior else []) if l not in propios]
+    arrastradas = [x for x in (pendientes_de(anterior) if anterior else []) if x[0] not in propios]
     os.makedirs(cola, exist_ok=True)
     lista = os.path.join(cola, "lista.txt")
-    open(lista, "w", encoding="utf-8").write("\n".join([texto.rstrip()] + arrastradas) + "\n")
+    open(lista, "w", encoding="utf-8").write("\n".join([texto.rstrip()] + list(dict.fromkeys(l for l, _ in arrastradas))) + "\n")
     generar.main(lista, salida)
     carpetas = sorted(c for c in os.listdir(salida) if os.path.isdir(os.path.join(salida, c))) if os.path.isdir(salida) else []
     productos = []
@@ -64,11 +66,19 @@ def main(lista, cola, anterior=None):
     productos.sort(key=lambda x: -x[0])
     ahora = generar.ahora_cdmx().replace(tzinfo=None)
     agenda = []
-    for cuando, (pct, c, p) in zip(horarios(len(productos), ahora), productos):
-        agenda.append({"cuando": cuando.strftime("%Y-%m-%d %H:%M"), "hora": cuando.strftime("%H:%M"),
+    solo = {l for l, _ in arrastradas}
+    toca = lambda red: [x for x in productos if x[2]["link"] not in solo or [x[2]["link"], red] in arrastradas]
+    fb, ig = toca("facebook"), toca("instagram")
+    previas = publicadas_hoy(anterior, ahora)
+    plan = []
+    for cuando, x in zip(ritmo.horarios(len(productos), ahora + datetime.timedelta(minutes=MINUTOS_PRIMERA), previas), productos):
+        plan += [(cuando, red, x) for red, lista_red in (("facebook", fb), ("instagram", ig)) if x in lista_red]
+    for cuando, red, (pct, c, p) in sorted(plan, key=lambda x: x[0]):
+        agenda.append({"red": red, "cuando": cuando.strftime("%Y-%m-%d %H:%M"), "hora": cuando.strftime("%H:%M"),
                        "carpeta": c, "link": p["link"], "titulo": p["titulo"],
                        "descuento_inicial": pct, "estado": "pendiente", "detalle": ""})
-    guardar(cola, {"fecha": ahora.strftime("%Y-%m-%d"), "publicaciones": agenda, "arrastradas": arrastradas, "generados": len(carpetas)})
+    guardar(cola, {"fecha": ahora.strftime("%Y-%m-%d"), "publicaciones": agenda, "arrastradas": arrastradas,
+                   "previas": [t.strftime("%Y-%m-%d %H:%M") for t in previas], "generados": len(carpetas)})
     kit_historias(cola, [{"carpeta": c, "link": p["link"], "titulo": p["titulo"], "descuento_inicial": pct}
                          for pct, c, p in productos])
     print(open(os.path.join(cola, "README.md"), encoding="utf-8").read())
@@ -102,10 +112,10 @@ def guardar(cola, data):
     """Escribe cola.json y un resumen legible (README.md) que se ve directo en GitHub."""
     with open(os.path.join(cola, "cola.json"), "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
-    lineas = [f"# Agenda del {data['fecha']}", "", "| Hora | Producto | Descuento | Estado | Detalle |", "|---|---|---|---|---|"]
-    lineas += [f"| {a.get('cuando', a['hora'])} | {a['titulo']} | -{a['descuento_inicial']}% | {a['estado']} | {a['detalle']} |"
+    lineas = [f"# Agenda del {data['fecha']}", "", "| Hora | Red | Producto | Descuento | Estado | Detalle |", "|---|---|---|---|---|---|"]
+    lineas += [f"| {a.get('cuando', a['hora'])} | {a.get('red', 'las dos')} | {a['titulo']} | -{a['descuento_inicial']}% | {a['estado']} | {a['detalle']} |"
                for a in data["publicaciones"]]
-    lineas += ["", f"Productos generados: {data.get('generados', '?')} · en posts: {len(data['publicaciones'])}. Historias del día: carpeta historias/ (imágenes numeradas + links)."]
+    lineas += ["", f"Productos generados: {data.get('generados', '?')} · publicaciones en agenda: {len(data['publicaciones'])}. Historias del día: carpeta historias/ (imágenes numeradas + links)."]
     open(os.path.join(cola, "README.md"), "w", encoding="utf-8").write("\n".join(lineas) + "\n")
 
 if __name__ == "__main__":

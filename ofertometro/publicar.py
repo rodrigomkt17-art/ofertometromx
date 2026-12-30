@@ -58,6 +58,15 @@ class PublicacionIncierta(RuntimeError):
     """Se pidió publicar e Instagram contestó con error. NUNCA se reintenta: a veces sí publicó (29 dic 2026: 4 repetidos)."""
 
 
+def publicadas_instagram():
+    """Horas (CDMX, sin zona) de lo último que hay en la cuenta. Falla si Instagram no da acceso (cuenta en revisión)."""
+    data = _revisar(requests.get(f"{GRAPH}/{IG_USER_ID}/media", timeout=30,
+                                 params={"fields": "timestamp", "limit": 25, "access_token": _token()}))
+    cdmx = datetime.timezone(datetime.timedelta(hours=-6))
+    return [datetime.datetime.strptime(m["timestamp"], "%Y-%m-%dT%H:%M:%S%z").astimezone(cdmx).replace(tzinfo=None)
+            for m in data.get("data", [])]
+
+
 def _buscar_publicado(texto, tk, desde, espera=60):
     """Busca en la cuenta un reel con ese texto publicado después de "desde" (hora epoch). Devuelve su id o None."""
     fin = time.time() + espera
