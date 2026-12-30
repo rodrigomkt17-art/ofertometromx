@@ -27,7 +27,7 @@ Tapete de yoga|Patín eléctrico|Casa de campaña|Carriola|Autoasiento|Juguete|M
 Cama para perro|Cama|Alimento para perro|Alimento para gato|Croquetas|Arenero|Rascador|Proteína|Creatina|Colágeno|Vitaminas
 """.replace("\n", "").split("|")
 # Otras formas de decir lo mismo en los títulos.
-ALIAS = {"parlante": "Bocina", "altavoz": "Bocina", "auriculares": "Audífonos", "earbuds": "Audífonos", "airfryer": "Freidora de aire",
+ALIAS = {"tripode": "Tripié", "parlante": "Bocina", "altavoz": "Bocina", "auriculares": "Audífonos", "earbuds": "Audífonos", "airfryer": "Freidora de aire",
          "air fryer": "Freidora de aire", "banco de energia": "Power bank", "bateria portatil": "Power bank", "hoodie": "Sudadera",
          "chaqueta": "Chamarra", "televisor": "Smart TV", "set de herramientas": "Juego de herramientas", "maquina de afeitar": "Rasuradora",
          "sarten": "Sartén", "juego de sabana": "Juego de sábanas", "suero facial": "Sérum"}

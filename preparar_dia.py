@@ -1,9 +1,11 @@
-"""Uso: python preparar_dia.py productos.txt cola/
+"""Uso:
+  python preparar_dia.py lista.txt cola/ [cola_anterior.json]
+  python preparar_dia.py depurar cola/ cola_actual.json
 
-Genera el contenido de todos los links (generar.py) y arma la agenda (cola/cola.json):
-se publican los POSTS_POR_DIA con más descuento (5 por defecto), empezando en cuanto termina
-la preparación y con 30 a 45 minutos entre uno y otro. De 20:00 a 9:30 no se publica:
-lo que no alcance a salir pasa a la mañana siguiente.
+Sin horario fijo: genera el contenido de todos los links de la lista y los agenda desde ese momento
+(el primero a los MINUTOS_PRIMERA minutos, los demás cada ESPACIO_MINUTOS). Si de la tanda anterior
+quedaban publicaciones pendientes, se suman a la nueva para no perderlas.
+"depurar" quita, justo antes de guardar, las de la tanda anterior que salieron mientras se generaba la nueva.
 """
 import datetime
 import json
@@ -15,35 +17,42 @@ import sys
 import generar
 from publicar import preparar_video_ig
 
-ESPACIO_MIN, ESPACIO_MAX = 30, 45     # minutos entre publicaciones
-# Máximo de posts (FB + reel IG) por día: variable del repo POSTS_POR_DIA (5 si no existe).
-# Los demás productos de la lista solo van a historias.
-POSTS_POR_DIA = int(os.environ.get("POSTS_POR_DIA") or 5)
-NOCHE_INICIO = 20                      # después de las 8 pm no se publica (CDMX)
-INICIO_H, INICIO_M = 9, 30             # la primera del día sale a las 9:30 (tiempo para subir historias)
-
-
-def siguiente_hora(t):
-    """Si t cae en la noche, lo pasa a las 9:30 (del mismo día o del siguiente)."""
-    inicio = t.replace(hour=INICIO_H, minute=INICIO_M)
-    if t.hour >= NOCHE_INICIO:
-        t = (t + datetime.timedelta(days=1)).replace(hour=INICIO_H, minute=INICIO_M)
-    elif t < inicio:
-        t = inicio
-    return t
+MINUTOS_PRIMERA = 10                                         # tiempo para que Pirru suba las historias
+ESPACIO_MINUTOS = int(os.environ.get("ESPACIO_MINUTOS") or 30)   # entre publicaciones (+/- 3)
 
 
 def horarios(n, inicio):
-    t = siguiente_hora(inicio.replace(second=0, microsecond=0))
+    t = inicio.replace(second=0, microsecond=0) + datetime.timedelta(minutes=MINUTOS_PRIMERA)
     salida = []
     for _ in range(n):
         salida.append(t)
-        t = siguiente_hora(t + datetime.timedelta(minutes=random.randint(ESPACIO_MIN, ESPACIO_MAX)))
+        t += datetime.timedelta(minutes=max(5, ESPACIO_MINUTOS + random.randint(-3, 3)))
     return salida
 
 
-def main(lista, cola):
+def links_con_estado(cola_json, *estados):
+    if not os.path.exists(cola_json):
+        return []
+    return [a["link"] for a in json.load(open(cola_json, encoding="utf-8"))["publicaciones"] if a["estado"] in estados]
+
+
+def depurar(cola, cola_actual):
+    ruta = os.path.join(cola, "cola.json")
+    data = json.load(open(ruta, encoding="utf-8"))
+    pendientes = links_con_estado(cola_actual, "pendiente")
+    ya = [l for l in data.get("arrastradas", []) if l not in pendientes]
+    data["publicaciones"] = [a for a in data["publicaciones"] if a["link"] not in ya]
+    guardar(cola, data)
+
+
+def main(lista, cola, anterior=None):
     salida = os.path.join(cola, "salida")
+    texto = open(lista, encoding="utf-8").read()
+    propios = [l.strip() for l in texto.splitlines()]
+    arrastradas = [l for l in (links_con_estado(anterior, "pendiente") if anterior else []) if l not in propios]
+    os.makedirs(cola, exist_ok=True)
+    lista = os.path.join(cola, "lista.txt")
+    open(lista, "w", encoding="utf-8").write("\n".join([texto.rstrip()] + arrastradas) + "\n")
     generar.main(lista, salida)
     carpetas = sorted(c for c in os.listdir(salida) if os.path.isdir(os.path.join(salida, c))) if os.path.isdir(salida) else []
     productos = []
@@ -55,18 +64,18 @@ def main(lista, cola):
     productos.sort(key=lambda x: -x[0])
     ahora = generar.ahora_cdmx().replace(tzinfo=None)
     agenda = []
-    for cuando, (pct, c, p) in zip(horarios(min(len(productos), POSTS_POR_DIA), ahora), productos):
+    for cuando, (pct, c, p) in zip(horarios(len(productos), ahora), productos):
         agenda.append({"cuando": cuando.strftime("%Y-%m-%d %H:%M"), "hora": cuando.strftime("%H:%M"),
                        "carpeta": c, "link": p["link"], "titulo": p["titulo"],
                        "descuento_inicial": pct, "estado": "pendiente", "detalle": ""})
-    guardar(cola, {"fecha": ahora.strftime("%Y-%m-%d"), "publicaciones": agenda, "generados": len(carpetas)})
+    guardar(cola, {"fecha": ahora.strftime("%Y-%m-%d"), "publicaciones": agenda, "arrastradas": arrastradas, "generados": len(carpetas)})
     kit_historias(cola, [{"carpeta": c, "link": p["link"], "titulo": p["titulo"], "descuento_inicial": pct}
                          for pct, c, p in productos])
     print(open(os.path.join(cola, "README.md"), encoding="utf-8").read())
 
 
 def kit_historias(cola, agenda):
-    """Carpeta historias/ con TODOS los productos (mayor descuento primero; los primeros son los que salen en posts) y una página con
+    """Carpeta historias/ con TODOS los productos (mayor descuento primero) y una página con
     cada historia y su link (se ve en el celular desde GitHub: mantén presionada la imagen para guardarla)."""
     from ofertometro.copys import EMOJI
     from ofertometro.medidor import nombre
@@ -74,7 +83,7 @@ def kit_historias(cola, agenda):
     os.makedirs(destino, exist_ok=True)
     mapa = {}
     lineas_txt, lineas_md = [], ["# Historias del día", "",
-                                 "Súbelas todas juntas al arrancar el día, en este orden. "
+                                 "Súbelas todas juntas antes del primer post, en este orden. "
                                  "En cada una pon el sticker de link en el espacio de abajo.", ""]
     for i, a in enumerate(agenda, 1):
         img = f"{i:02d}.jpg"
@@ -100,4 +109,7 @@ def guardar(cola, data):
     open(os.path.join(cola, "README.md"), "w", encoding="utf-8").write("\n".join(lineas) + "\n")
 
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    if sys.argv[1] == "depurar":
+        depurar(sys.argv[2], sys.argv[3])
+    else:
+        main(*sys.argv[1:4])
