@@ -62,7 +62,8 @@ def _producto_gancho(imagen, pct):
     return capa
 
 
-def generar_reel_escena(p, escena, salida, cierre_logo=2.0, gancho=None, imagen=None, leyenda=None):
+def generar_reel_escena(p, escena, salida, cierre_logo=2.0, gancho=None, imagen=None, leyenda=None,
+                        gancho_y=250, titulo_xy=(W // 2, 320), titulo_tam=80, opacidad=0.84):
     """p: dict de mercadolibre.obtener_producto; escena: video vertical de la modelo (su audio no se usa).
 
     gancho: (renglón, destacado), p. ej. ("Cine en tu casa", "por menos de $800"). Sale desde el primer cuadro y
@@ -71,6 +72,9 @@ def generar_reel_escena(p, escena, salida, cierre_logo=2.0, gancho=None, imagen=
 
     leyenda: texto legal, p. ej. "*SALUD ES BELLEZA. CONSULTA A TU MÉDICO." Va como texto simple al pie del video,
     durante toda la escena.
+
+    gancho_y, titulo_xy, titulo_tam: para mover la frase inicial y "¡BAJÓ X% HOY!" si tapan la cara.
+    opacidad: qué tanto se oscurece la parte de abajo (menos = se ve más la escena).
 
     Dura lo que dure la escena (de 7 a 10 s) más el cierre. Si la escena es más corta se hace un poco más lenta.
     """
@@ -110,7 +114,7 @@ def generar_reel_escena(p, escena, salida, cierre_logo=2.0, gancho=None, imagen=
         pos.append((cx, cy, w, c))
         cx += w + 10
 
-    negro, sombra = Image.new("RGB", (W, H), FONDO), _sombra(y_nombre - 170, y_nombre + 60, 0.84)
+    negro, sombra = Image.new("RGB", (W, H), FONDO), _sombra(y_nombre - 170, y_nombre + 60, opacidad)
     lector = subprocess.Popen(
         ["ffmpeg", "-loglevel", "error", "-i", escena, "-an", "-vf",
          f"setpts={lento:.4f}*PTS,fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase:flags=lanczos,crop={W}:{H}",
@@ -141,14 +145,15 @@ def generar_reel_escena(p, escena, salida, cierre_logo=2.0, gancho=None, imagen=
             d.text((W / 2, 1876), leyenda, font=f_leyenda, fill=BLANCO, anchor="mm", stroke_width=2, stroke_fill=(17, 17, 17))
         k = _back(prog(entra, entra + 0.4))
         if k > 0.02:
-            f = fuente("InterDisplay-Black.otf", 80 * k)
+            f = fuente("InterDisplay-Black.otf", titulo_tam * k)
             txt = f"¡BAJÓ {pct}% HOY!"
-            w = d.textlength(txt, font=f) / 2 + 44 * k
-            d.rounded_rectangle((W / 2 - w, 320 - 66 * k, W / 2 + w, 320 + 66 * k), int(32 * k), fill=color)
-            d.text((W / 2, 320), txt, font=f, fill=(17, 17, 17), anchor="mm")
+            w = d.textlength(txt, font=f) / 2 + 0.55 * titulo_tam * k
+            (tx, ty), h = titulo_xy, 0.825 * titulo_tam * k
+            d.rounded_rectangle((tx - w, ty - h, tx + w, ty + h), int(0.4 * titulo_tam * k), fill=color)
+            d.text((tx, ty), txt, font=f, fill=(17, 17, 17), anchor="mm")
         if gancho and t < SEG_GANCHO:
             k = 1 - _ease(prog(SEG_GANCHO - 0.2, SEG_GANCHO))
-            dibujar_gancho(im, gancho, t, color, 250, k, tam=(88, 82))
+            dibujar_gancho(im, gancho, t, color, gancho_y, k, tam=(88, 82))
             if abajo:
                 im.paste(abajo, (0, 0), abajo.getchannel("A").point(lambda v: int(v * k)))
         t -= espera                                      # lo de abajo entra después de ver la escena
