@@ -1,8 +1,9 @@
 name: Preparar el día
 
 # Se corre solo cada vez que guardas productos.txt en main (o a mano con "Run workflow").
-# Genera todas las piezas, arma la agenda de publicaciones y la deja en la rama "cola".
-# Al terminar lanza "Publicar turno" para que la primera oferta salga de inmediato.
+# También se puede lanzar con los links escritos en "links".
+# Genera todas las piezas y agenda TODOS los links desde ese momento (sin horario fijo ni tope), en la rama "cola".
+# Lo que siguiera pendiente de la tanda anterior se suma a la nueva.
 on:
   push:
     branches: [main]
@@ -10,10 +11,10 @@ on:
   workflow_dispatch:
     inputs:
       links:
-        description: "Links separados por espacios para publicar ya (vacío = usa productos.txt con su horario)"
+        description: "Links separados por espacios para publicar ya (vacío = usa productos.txt)"
         default: ""
       espacio:
-        description: "Minutos entre publicaciones cuando se pasan links"
+        description: "Minutos entre publicaciones"
         default: "30"
 
 permissions:
@@ -46,16 +47,18 @@ jobs:
           if [ -n "$LINKS" ]; then
             LISTA=/tmp/links.txt
             printf '%s\n' $LINKS > "$LISTA"
-            export PUBLICAR_AHORA=si
           fi
           FUENTES=$(dirname "$(fc-list | grep -m1 'InterDisplay-Black' | cut -d: -f1)")
           mkdir -p /tmp/cola
-          POSTS_POR_DIA="${{ vars.POSTS_POR_DIA }}" OFERTOMETRO_FUENTES="$FUENTES/" python preparar_dia.py "$LISTA" /tmp/cola
+          git fetch -q origin +cola:refs/remotes/origin/cola && git show origin/cola:cola.json > /tmp/anterior.json || rm -f /tmp/anterior.json
+          OFERTOMETRO_FUENTES="$FUENTES/" python preparar_dia.py "$LISTA" /tmp/cola /tmp/anterior.json
           cat /tmp/cola/README.md >> "$GITHUB_STEP_SUMMARY"
       - name: Guardar en la rama "cola"
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          git fetch -q origin +cola:refs/remotes/origin/cola && git show origin/cola:cola.json > /tmp/actual.json || rm -f /tmp/actual.json
+          python preparar_dia.py depurar /tmp/cola /tmp/actual.json
           cd /tmp/cola
           git init -q -b cola
           git config user.name "ofertometro-bot"

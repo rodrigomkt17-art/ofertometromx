@@ -3,7 +3,7 @@ name: Jornada de publicaciones
 # Un solo job que se queda esperando y publica cada cosa a su hora exacta
 # (los cron de GitHub se retrasan hasta 40-50 min, por eso no dependemos de ellos para la hora).
 # Publica las ofertas de la agenda (rama "cola") y los reels con modelo programados (reels/<nombre>/programado.txt).
-# Arranca: a las 7:30 am CDMX (cron, aunque llegue tarde) y al terminar "Preparar el día".
+# Arranca al terminar "Preparar el día". El cron de la mañana solo retoma lo que haya quedado pendiente.
 # Si lo siguiente está a más de ~5.5 h, termina y lo retoma la siguiente corrida.
 # MODO_PUBLICACION = real -> publica; cualquier otra cosa -> ensayo.
 on:
@@ -56,11 +56,12 @@ jobs:
             RESTA=$(( 340*60 - ($(date +%s) - INICIO) ))
             if [ "$SEG" -gt 0 ]; then
               if [ "$SEG" -gt "$RESTA" ]; then echo "Lo siguiente está muy lejos; lo retoma la siguiente corrida."; break; fi
-              sleep "$SEG"; continue
+              sleep $(( SEG < 120 ? SEG : 120 )); continue   # revisa seguido por si entra una tanda nueva
             fi
             if [ "$TIPO" = "turno" ]; then
               OFERTOMETRO_FUENTES="$FUENTES" python turno.py preparar /tmp/cola
-              (cd /tmp/cola && git add -A && git commit -qm "Turno: revisión de precio"; git push -q "$REPO" HEAD:cola)
+              (cd /tmp/cola && git add -A && git commit -qm "Turno: revisión de precio"; git push -q "$REPO" HEAD:cola) \
+                || { echo "La cola cambió (tanda nueva); vuelvo a leerla."; sleep 5; continue; }
               if [ -f /tmp/cola/turno.json ]; then
                 SHA=$(git -C /tmp/cola rev-parse HEAD)
                 python turno.py publicar /tmp/cola "$MODO" "https://raw.githubusercontent.com/${{ github.repository }}/$SHA"
