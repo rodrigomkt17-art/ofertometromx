@@ -3,6 +3,7 @@
 El token de la página se lee de la variable de entorno META_PAGE_TOKEN
 (en GitHub es un secreto del repositorio; nunca se escribe en el código).
 """
+import datetime
 import os
 import time
 
@@ -45,7 +46,29 @@ def publicar_foto_facebook(ruta_imagen, texto):
     return _revisar(r)["post_id"]
 
 
-def _esperar_y_publicar(cont_id, tk, espera_max, ensayo):
+class PublicacionIncierta(RuntimeError):
+    """Se pidió publicar e Instagram contestó con error. NUNCA se reintenta: a veces sí publicó (29 dic 2026: 4 repetidos)."""
+
+
+def _buscar_publicado(texto, tk, desde, espera=60):
+    """Busca en la cuenta un reel con ese texto publicado después de "desde" (hora epoch). Devuelve su id o None."""
+    fin = time.time() + espera
+    while True:
+        try:
+            data = _revisar(requests.get(f"{GRAPH}/{IG_USER_ID}/media", timeout=30,
+                                         params={"fields": "id,caption,timestamp", "limit": 10, "access_token": tk}))
+            for m in data.get("data", []):
+                hora = datetime.datetime.strptime(m["timestamp"], "%Y-%m-%dT%H:%M:%S%z").timestamp()
+                if hora >= desde - 60 and (m.get("caption") or "").strip() == texto.strip():
+                    return m["id"]
+        except Exception as e:
+            print(f"Instagram: no se pudo revisar si ya salió: {e}")
+        if time.time() >= fin:
+            return None
+        time.sleep(10)
+
+
+def _esperar_y_publicar(cont_id, tk, espera_max, ensayo, texto=""):
     inicio = time.time()
     while True:
         estado = _revisar(requests.get(f"{GRAPH}/{cont_id}",
@@ -59,9 +82,17 @@ def _esperar_y_publicar(cont_id, tk, espera_max, ensayo):
         time.sleep(10)
     if ensayo:
         return f"ENSAYO OK (procesado, sin publicar): contenedor {cont_id}"
-    pub = _revisar(requests.post(f"{GRAPH}/{IG_USER_ID}/media_publish",
-                                 data={"creation_id": cont_id, "access_token": tk}))
-    return pub["id"]
+    desde = time.time()
+    try:
+        pub = _revisar(requests.post(f"{GRAPH}/{IG_USER_ID}/media_publish",
+                                     data={"creation_id": cont_id, "access_token": tk}))
+        return pub["id"]
+    except Exception as e:
+        print(f"Instagram contestó con error al publicar; reviso si de todos modos salió: {e}")
+        ya = _buscar_publicado(texto, tk, desde)
+        if ya:
+            return ya
+        raise PublicacionIncierta(f"Instagram contestó con error al publicar y el reel no aparece; no se reintenta: {e}")
 
 
 def _datos_reel(texto, tk, cover_url):
@@ -110,7 +141,9 @@ def publicar_reel_instagram(ruta_video, texto, espera_max=300, ensayo=False, vid
             try:
                 cont_id = crear()
                 print(f"Instagram: {etiqueta} -> contenedor creado, procesando…")
-                return _esperar_y_publicar(cont_id, tk, espera_max, ensayo)
+                return _esperar_y_publicar(cont_id, tk, espera_max, ensayo, texto)
+            except PublicacionIncierta:
+                raise
             except Exception as e:
                 print(f"Instagram: {etiqueta} falló: {e}")
                 errores.append(f"{etiqueta}: {e}")
