@@ -20,15 +20,18 @@ def main(carpeta, link, escena, foto=None, gancho=None, destacado=None, leyenda=
     if not p["precio"] or p["descuento"] < DESCUENTO_MINIMO:
         sys.exit(f"El producto no tiene descuento suficiente ({p['descuento']}%).")
     os.makedirs(carpeta, exist_ok=True)
+    # ajustes.json (opcional): posiciones y opacidad para esa escena; ver generar_reel_escena.
+    ajustes = os.path.join(carpeta, "ajustes.json")
+    ajustes = json.load(open(ajustes, encoding="utf-8")) if os.path.exists(ajustes) else {}
     mudo = os.path.join(carpeta, "sin-audio.mp4")
     if gancho and destacado:
         # Si la foto de Mercado Libre trae mucho texto, se pone una más limpia en la carpeta como producto.png.
         imagen = os.path.join(carpeta, "producto.png")
         if not os.path.exists(imagen):
             descargar_imagen(p["imagen"], imagen)
-        generar_reel_escena(p, escena, mudo, gancho=(gancho, destacado), imagen=imagen, leyenda=leyenda)
+        generar_reel_escena(p, escena, mudo, gancho=(gancho, destacado), imagen=imagen, leyenda=leyenda, **ajustes)
     else:
-        generar_reel_escena(p, escena, mudo, leyenda=leyenda)
+        generar_reel_escena(p, escena, mudo, leyenda=leyenda, **ajustes)
     preparar_video_ig(mudo, os.path.join(carpeta, "video.mp4"))
     os.remove(mudo)
     if foto:
