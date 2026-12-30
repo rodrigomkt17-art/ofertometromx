@@ -15,6 +15,14 @@ FB_PAGE_ID = "1477012232168540"      # Página Ofertómetromx
 IG_USER_ID = "17841463704423773"     # @ofertometro.mx
 
 
+# Si existe este archivo en la raíz del repo, lo automático sale solo en Facebook (Instagram en revisión).
+PAUSA_IG = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "pausa-instagram.txt")
+
+
+def instagram_en_pausa():
+    return os.path.exists(PAUSA_IG)
+
+
 def _token():
     t = os.environ.get("META_PAGE_TOKEN")
     if not t:
@@ -48,6 +56,15 @@ def publicar_foto_facebook(ruta_imagen, texto):
 
 class PublicacionIncierta(RuntimeError):
     """Se pidió publicar e Instagram contestó con error. NUNCA se reintenta: a veces sí publicó (29 dic 2026: 4 repetidos)."""
+
+
+def publicadas_instagram():
+    """Horas (CDMX, sin zona) de lo último que hay en la cuenta. Falla si Instagram no da acceso (cuenta en revisión)."""
+    data = _revisar(requests.get(f"{GRAPH}/{IG_USER_ID}/media", timeout=30,
+                                 params={"fields": "timestamp", "limit": 25, "access_token": _token()}))
+    cdmx = datetime.timezone(datetime.timedelta(hours=-6))
+    return [datetime.datetime.strptime(m["timestamp"], "%Y-%m-%dT%H:%M:%S%z").astimezone(cdmx).replace(tzinfo=None)
+            for m in data.get("data", [])]
 
 
 def _buscar_publicado(texto, tk, desde, espera=60):

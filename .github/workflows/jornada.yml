@@ -4,7 +4,7 @@ name: Jornada de publicaciones
 # (los cron de GitHub se retrasan hasta 40-50 min, por eso no dependemos de ellos para la hora).
 # Publica las ofertas de la agenda (rama "cola") y los reels con modelo programados (reels/<nombre>/programado.txt).
 # Arranca al terminar "Preparar el día". El cron de la mañana solo retoma lo que haya quedado pendiente.
-# Si lo siguiente está a más de ~5.5 h, termina y lo retoma la siguiente corrida.
+# Si no alcanza el tiempo del job, se relanza solo; lo de mañana lo retoma el cron.
 # MODO_PUBLICACION = real -> publica; cualquier otra cosa -> ensayo.
 on:
   schedule:
@@ -13,6 +13,7 @@ on:
 
 permissions:
   contents: write
+  actions: write      # para relanzarse si aún queda algo hoy
 
 concurrency:
   group: jornada
@@ -55,7 +56,11 @@ jobs:
             read SEG TIPO REF <<< "$SIG"
             RESTA=$(( 340*60 - ($(date +%s) - INICIO) ))
             if [ "$SEG" -gt 0 ]; then
-              if [ "$SEG" -gt "$RESTA" ]; then echo "Lo siguiente está muy lejos; lo retoma la siguiente corrida."; break; fi
+              if [ "$SEG" -gt "$RESTA" ]; then
+                # Un job no puede durar más de 6 h: si lo siguiente es hoy, se relanza; si es mañana, lo retoma el cron.
+                [ "$SEG" -lt 20000 ] && gh workflow run jornada.yml --repo "${{ github.repository }}" --ref "$GITHUB_REF_NAME"
+                echo "Lo siguiente está lejos; lo retoma la siguiente corrida."; break
+              fi
               sleep $(( SEG < 120 ? SEG : 120 )); continue   # revisa seguido por si entra una tanda nueva
             fi
             if [ "$TIPO" = "turno" ]; then
