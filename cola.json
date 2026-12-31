@@ -3,52 +3,8 @@
   "publicaciones": [
     {
       "red": "facebook",
-      "cuando": "2026-12-31 13:00",
-      "hora": "13:00",
-      "carpeta": "05",
-      "link": "https://meli.la/24V5HXQ",
-      "titulo": "Espejo Luz Led Touch Pared Tocador Baño Vestidor 3 Luces",
-      "descuento_inicial": 77,
-      "estado": "pendiente",
-      "detalle": ""
-    },
-    {
-      "red": "instagram",
-      "cuando": "2026-12-31 13:00",
-      "hora": "13:00",
-      "carpeta": "05",
-      "link": "https://meli.la/24V5HXQ",
-      "titulo": "Espejo Luz Led Touch Pared Tocador Baño Vestidor 3 Luces",
-      "descuento_inicial": 77,
-      "estado": "pendiente",
-      "detalle": ""
-    },
-    {
-      "red": "facebook",
-      "cuando": "2026-12-31 14:51",
-      "hora": "14:51",
-      "carpeta": "01",
-      "link": "https://meli.la/1g39k3q",
-      "titulo": "Tenis Nuevos Para Correr Hombre Running Zapatos Casuales",
-      "descuento_inicial": 72,
-      "estado": "pendiente",
-      "detalle": ""
-    },
-    {
-      "red": "instagram",
-      "cuando": "2026-12-31 14:51",
-      "hora": "14:51",
-      "carpeta": "01",
-      "link": "https://meli.la/1g39k3q",
-      "titulo": "Tenis Nuevos Para Correr Hombre Running Zapatos Casuales",
-      "descuento_inicial": 72,
-      "estado": "pendiente",
-      "detalle": ""
-    },
-    {
-      "red": "facebook",
-      "cuando": "2026-12-31 16:43",
-      "hora": "16:43",
+      "cuando": "2026-12-31 13:10",
+      "hora": "13:10",
       "carpeta": "02",
       "link": "https://meli.la/2Sr6vJ6",
       "titulo": "Audífonos Sony True Wireless Wf-c510 Color Negro",
@@ -58,8 +14,8 @@
     },
     {
       "red": "instagram",
-      "cuando": "2026-12-31 16:43",
-      "hora": "16:43",
+      "cuando": "2026-12-31 14:00",
+      "hora": "14:00",
       "carpeta": "02",
       "link": "https://meli.la/2Sr6vJ6",
       "titulo": "Audífonos Sony True Wireless Wf-c510 Color Negro",
@@ -69,8 +25,8 @@
     },
     {
       "red": "facebook",
-      "cuando": "2026-12-31 18:34",
-      "hora": "18:34",
+      "cuando": "2026-12-31 14:15",
+      "hora": "14:15",
       "carpeta": "04",
       "link": "https://meli.la/1zmTZhB",
       "titulo": "Hidrolavadora Electrica Portátil 1600 Psi 1200w Alta Presion Amarillo 60hz Trent Para Lavar Carros",
@@ -79,13 +35,57 @@
       "detalle": ""
     },
     {
+      "red": "facebook",
+      "cuando": "2026-12-31 15:20",
+      "hora": "15:20",
+      "carpeta": "07",
+      "link": "https://meli.la/2b57ebE",
+      "titulo": "Tinta Labial Maybelline Super Stay Teddy Tint Coquettish Mate Difuminado",
+      "descuento_inicial": 50,
+      "estado": "pendiente",
+      "detalle": ""
+    },
+    {
       "red": "instagram",
-      "cuando": "2026-12-31 18:34",
-      "hora": "18:34",
+      "cuando": "2026-12-31 16:00",
+      "hora": "16:00",
       "carpeta": "04",
       "link": "https://meli.la/1zmTZhB",
       "titulo": "Hidrolavadora Electrica Portátil 1600 Psi 1200w Alta Presion Amarillo 60hz Trent Para Lavar Carros",
       "descuento_inicial": 59,
+      "estado": "pendiente",
+      "detalle": ""
+    },
+    {
+      "red": "facebook",
+      "cuando": "2026-12-31 16:30",
+      "hora": "16:30",
+      "carpeta": "08",
+      "link": "https://meli.la/28RwT1v",
+      "titulo": "Smartwatch Iowodo BVR50 de 1.85\" con Llamadas Bluetooth para Android y iOS",
+      "descuento_inicial": 46,
+      "estado": "pendiente",
+      "detalle": ""
+    },
+    {
+      "red": "facebook",
+      "cuando": "2026-12-31 18:00",
+      "hora": "18:00",
+      "carpeta": "10",
+      "link": "https://meli.la/1p5XfHq",
+      "titulo": "Cámara Digital 4k 50mp Principiante Para Fotografía Con 64gb",
+      "descuento_inicial": 50,
+      "estado": "pendiente",
+      "detalle": ""
+    },
+    {
+      "red": "instagram",
+      "cuando": "2026-12-31 18:00",
+      "hora": "18:00",
+      "carpeta": "10",
+      "link": "https://meli.la/1p5XfHq",
+      "titulo": "Cámara Digital 4k 50mp Principiante Para Fotografía Con 64gb",
+      "descuento_inicial": 50,
       "estado": "pendiente",
       "detalle": ""
     }
