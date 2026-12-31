@@ -1,0 +1,7 @@
+Corrida: 2026-12-30 18:31 CDMX · modo ambos · salida 0
+
+Video: 7485 KB · portada: https://raw.githubusercontent.com/rodrigomkt17-art/ofertometromx/e4fdc5cb86a99bdbcd87e65cce2b7942c1ee99d8/reels/2026-12-30-asador/portada.jpg
+Instagram: subida directa con portada falló: rupload 400: {"debug_info":{"retriable":false,"type":"ProcessingFailedError","message":"Request processing failed"}}
+Instagram: URL pública con portada -> contenedor creado, procesando…
+Instagram: 18068176616797670
+Facebook: 1117525221308758
