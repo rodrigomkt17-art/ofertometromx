@@ -1,0 +1,7 @@
+Corrida: 2026-12-31 16:02 CDMX · modo ambos · salida 0
+
+Video: 6606 KB · portada: https://raw.githubusercontent.com/rodrigomkt17-art/ofertometromx/d4c47af8a8e93752b33433df162857486669a61e/reels/2026-12-31-hidrolavadora/portada.jpg
+Instagram: subida directa con portada falló: rupload 400: {"debug_info":{"retriable":false,"type":"ProcessingFailedError","message":"Request processing failed"}}
+Instagram: URL pública con portada -> contenedor creado, procesando…
+Instagram: 18160884388486136
+Facebook: 4451255398468993
