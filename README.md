@@ -8,7 +8,7 @@
 | 2026-12-31 16:00 | facebook | Hidrolavadora Electrica Portátil 1600 Psi 1200w Alta Presion Amarillo 60hz Trent Para Lavar Carros | -59% | pendiente |  |
 | 2026-12-31 16:00 | instagram | Hidrolavadora Electrica Portátil 1600 Psi 1200w Alta Presion Amarillo 60hz Trent Para Lavar Carros | -59% | pendiente |  |
 | 2026-12-31 17:00 | facebook | Tinta Labial Maybelline Super Stay Teddy Tint Coquettish Mate Difuminado | -50% | pendiente |  |
-| 2026-12-31 18:00 | facebook | Cámara Digital 4k 50mp Principiante Para Fotografía Con 64gb | -50% | pendiente |  |
-| 2026-12-31 18:00 | instagram | Cámara Digital 4k 50mp Principiante Para Fotografía Con 64gb | -50% | pendiente |  |
+| 2026-12-31 18:00 | facebook | Cámara Digital 4k 50mp Principiante Para Fotografía Con 64gb | -50% | saltada | lo reemplaza el reel de la modelo |
+| 2026-12-31 18:00 | instagram | Cámara Digital 4k 50mp Principiante Para Fotografía Con 64gb | -50% | saltada | lo reemplaza el reel de la modelo |
 
 Productos generados: 10 · publicaciones en agenda: 8. Historias del día: carpeta historias/ (imágenes numeradas + links).
