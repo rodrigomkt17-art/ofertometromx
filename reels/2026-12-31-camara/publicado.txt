@@ -1,0 +1,7 @@
+Corrida: 2026-12-31 18:02 CDMX · modo ambos · salida 0
+
+Video: 3447 KB · portada: https://raw.githubusercontent.com/rodrigomkt17-art/ofertometromx/9d5c764e8581f89520ff60f2109451aec1a7c1d6/reels/2026-12-31-camara/portada.jpg
+Instagram: subida directa con portada falló: rupload 400: {"debug_info":{"retriable":false,"type":"ProcessingFailedError","message":"Request processing failed"}}
+Instagram: URL pública con portada -> contenedor creado, procesando…
+Instagram: 17919060327569140
+Facebook: 2517632178767441
